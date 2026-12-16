@@ -22,13 +22,22 @@ class DecisionsResolutionTest < RecordingStudioAI::Test::IsolatedCase
   end
 
   def test_default_profiles_append_jev_after_the_generation_candidates
-    %i[low medium high].each do |profile|
-      entries = RecordingStudioAI::Configuration.new.profiles.fetch(profile)
+    profiles = RecordingStudioAI::Configuration.new.profiles
 
-      assert_equal({ provider: :typesafe, model: "jev-latest" }, entries.last)
-      assert_equal({ provider: :openai, model: "gpt-6-astra" }, entries[-2])
-      assert_equal({ provider: :openai, model: "gpt-6-luna" }, entries[-3])
-      assert_equal(%i[openai gemini], entries[0..-4].map { |entry| entry.fetch(:provider) })
+    assert_equal(
+      %w[gpt-6-luna gemini-3.5-flash-lite gpt-6-astra jev-latest],
+      profiles.fetch(:low).map { |entry| entry.fetch(:model) }
+    )
+    assert_equal(
+      %w[gpt-6.1-terra gemini-3.8-flash gpt-6-luna gpt-6-astra jev-latest],
+      profiles.fetch(:medium).map { |entry| entry.fetch(:model) }
+    )
+    assert_equal(
+      %w[gpt-6.2-sol gemini-3.1-pro-preview gpt-6-luna gpt-6-astra jev-latest],
+      profiles.fetch(:high).map { |entry| entry.fetch(:model) }
+    )
+    %i[low medium high].each do |profile|
+      assert_equal({ provider: :typesafe, model: "jev-latest" }, profiles.fetch(profile).last)
     end
   end
 
@@ -44,7 +53,7 @@ class DecisionsResolutionTest < RecordingStudioAI::Test::IsolatedCase
 
   def test_resolver_rejects_generation_only_candidates_for_a_decision
     @configuration.openai_api_key = "openai-test-key"
-    @configuration.profiles[:medium] = [{ provider: :openai, model: "gpt-5" }]
+    @configuration.profiles[:medium] = [{ provider: :openai, model: "gpt-6.1-terra" }]
 
     error = assert_raises(RecordingStudioAI::Errors::ResolutionError) do
       resolver.resolve(profile: :medium, required_capabilities: %i[decision decision_noul])
@@ -97,8 +106,8 @@ class DecisionsResolutionTest < RecordingStudioAI::Test::IsolatedCase
 
   def test_generation_planning_drops_a_repeated_provider_and_model
     @configuration.openai_api_key = "openai-test-key"
-    @configuration.profiles[:medium] = [{ provider: :openai, model: "gpt-5" }]
-    @configuration.profiles[:high] = [{ provider: :openai, model: "gpt-5" }]
+    @configuration.profiles[:medium] = [{ provider: :openai, model: "gpt-6.1-terra" }]
+    @configuration.profiles[:high] = [{ provider: :openai, model: "gpt-6.1-terra" }]
     @configuration.profile_fallbacks = { medium: [:high] }
 
     plan = planner.plan(
@@ -107,7 +116,7 @@ class DecisionsResolutionTest < RecordingStudioAI::Test::IsolatedCase
     )
 
     assert_equal [:medium], plan.map(&:profile)
-    assert_equal(["gpt-5"], plan.map { |hop| hop.candidate.model })
+    assert_equal(["gpt-6.1-terra"], plan.map { |hop| hop.candidate.model })
   end
 
   def test_planner_honours_a_pinned_decision_provider_and_model
@@ -136,7 +145,7 @@ class DecisionsResolutionTest < RecordingStudioAI::Test::IsolatedCase
       profile: :medium,
       questions: { verdict: :noul },
       fallbacks: [
-        { provider: :openai, model: "gpt-5" },
+        { provider: :openai, model: "gpt-6.1-terra" },
         { provider: :typesafe, model: "jev-latest" }
       ]
     )
@@ -151,7 +160,7 @@ class DecisionsResolutionTest < RecordingStudioAI::Test::IsolatedCase
     error = assert_raises(RecordingStudioAI::Errors::ResolutionError) do
       plan_decision(
         profile: :medium, questions: { verdict: :noul },
-        fallbacks: [{ provider: :openai, model: "gpt-5" }]
+        fallbacks: [{ provider: :openai, model: "gpt-6.1-terra" }]
       )
     end
 
@@ -185,7 +194,7 @@ class DecisionsResolutionTest < RecordingStudioAI::Test::IsolatedCase
     candidate = resolver.resolve(profile: :medium, required_capabilities: %i[generation streaming])
 
     assert_equal :openai, candidate.provider
-    assert_equal "gpt-5", candidate.model
+    assert_equal "gpt-6.1-terra", candidate.model
   end
 
   def test_shipped_providers_install_typesafe_beside_openai_and_gemini

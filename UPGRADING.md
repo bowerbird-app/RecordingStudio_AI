@@ -1,5 +1,41 @@
 # Upgrading RecordingStudioAI
 
+## Upgrading to 0.27.0
+
+`gpt-5`, `gpt-5-mini`, `gpt-5-pro`, `gemini-2.5-flash`, and `gemini-2.5-pro` are no longer registered. OpenAI shut the GPT-5 models down on 11 Dec 2026. Google shut the Gemini 2.5 models down on 1 Dec 2026. There is no compatibility alias.
+
+Default profiles are now:
+
+- `low`: `gpt-6-luna`, `gemini-3.5-flash-lite`, `gpt-6-astra`, `jev-latest`
+- `medium`: `gpt-6.1-terra`, `gemini-3.8-flash`, `gpt-6-luna`, `gpt-6-astra`, `jev-latest`
+- `high`: `gpt-6.2-sol`, `gemini-3.1-pro-preview`, `gpt-6-luna`, `gpt-6-astra`, `jev-latest`
+
+Luna still hosts chat. On `low` it is also the first generation candidate. A host profile that still names a removed model fails resolution with `missing_model`.
+
+Published prices per 1M tokens, and the example credit rates at 1 credit = $0.001:
+
+| Model | Input | Output | Credits |
+| --- | --- | --- | --- |
+| `gpt-6.1-terra` | $1 | $5 | 1,000 / 5,000 |
+| `gpt-6.2-sol` | $2 | $10 | 2,000 / 10,000 |
+| `gemini-3.5-flash-lite` | $0.30 | $2.50 | 300 / 2,500 |
+| `gemini-3.8-flash` | $0.75 through 31 Dec 2026, then $1.50 | $3.75 through 31 Dec 2026, then $7.50 | 750 / 3,750, then 1,500 / 7,500 |
+| `gemini-3.1-pro-preview` | $2 up to 200k tokens, then $4 | $12 up to 200k tokens, then $18 | 2,000 / 12,000 for the standard tier |
+
+`gpt-6.1-terra` and `gpt-6.2-sol` also double input and cache rates, and charge 1.5x output, above 272K input tokens. Prices stay in `credit_prices`. They are not stored on the model definition. Luna and Astra rates are unchanged.
+
+A provider 400, 404, or 422 that says the model does not exist or was shut down is now fallback-eligible. The plan tries the next candidate and does not retry that model. Any other invalid request still stops the plan.
+
+An attachment may set `detail:` to `low`, `high`, `original`, or `auto`. OpenAI receives it as `detail`. PDFs and other files cannot use `original`, so that value is sent as `high`. Gemini receives `low`, `high`, and `original` as per-part `mediaResolution.level`. `auto` omits the Gemini field.
+
+There is no migration.
+
+### Upgrade steps
+
+1. Install RecordingStudioAI `0.27.0`. No migration.
+2. Replace `gpt-5`, `gpt-5-mini`, `gpt-5-pro`, `gemini-2.5-flash`, and `gemini-2.5-pro` in `profiles`, `model_fallbacks`, and `credit_prices`.
+3. On 1 Jan 2027, set `gemini-3.8-flash` credits to 1,500 input and 7,500 output when 1 credit is $0.001.
+
 ## Upgrading to 0.26.0
 
 Development pins move to Recording Studio `v7.8.0` (`~> 7.8`), Flatpack `v0.2.0` (`~> 0.2`), Logs `v0.9.0` (`~> 0.9`), and Metrics `v0.10.0` (`~> 0.10`). The dummy app moves to Accessible `v0.58.0`, Admin `v2.19.1`, Trashable `v1.3.0`, Root Switchable `v0.17.0`, and Cache `v0.8.0`. `view_component` stays `4.19.0`. Gemspec ranges are unchanged. `recording_studio_moveable` is not pinned here.

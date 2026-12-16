@@ -25,6 +25,7 @@ module RecordingStudioAI
           code: code_for(category, status),
           message: message_for(category, error),
           retryable: retryable,
+          fallback_eligible: category == "unsupported_model",
           provider: provider.to_s,
           provider_code: provider_code(error, status)
         )
@@ -47,7 +48,10 @@ module RecordingStudioAI
         end
 
         case status
-        when 400, 404, 422 then ["invalid_request", false]
+        when 400, 404, 422
+          return ["unsupported_model", false] if model_unavailable?(error)
+
+          ["invalid_request", false]
         when 401 then ["authentication", false]
         when 403 then ["authorization", false]
         when 429 then ["rate_limit", true]
@@ -63,6 +67,39 @@ module RecordingStudioAI
       def provider_code(error, status)
         value = error.code if error.respond_to?(:code)
         (value || status)&.to_s
+      end
+
+      # A missing or shut-down model is named in the provider code or message.
+      # A bare 404, such as a missing batch, stays an invalid request.
+      MODEL_UNAVAILABLE_CODE = /model[_-]not[_-]found|model[_-]not[_-]available|model[_-]deprecated|model[_-]shut[_-]?down/i
+      MODEL_UNAVAILABLE_MESSAGE = /
+        \bmodels?\/\S+\s+is\s+not\s+found\b |
+        \bmodels?\b[^\n]{0,160}?
+          (?:does\s+not\s+exist|doesn't\s+exist|do\s+not\s+exist|
+             (?:is|was)\s+not\s+found|
+             (?:is\s+)?no\s+longer\s+available|
+             (?:has\s+been|was)\s+(?:shut\s*down|deprecated|removed)|
+             is\s+not\s+supported\s+for\s+generateContent)
+      /ix
+
+      def model_unavailable?(error)
+        text = provider_error_text(error)
+        MODEL_UNAVAILABLE_CODE.match?(text) || MODEL_UNAVAILABLE_MESSAGE.match?(text)
+      end
+
+      def provider_error_text(error)
+        chunks = []
+        chunks << error.code.to_s if error.respond_to?(:code) && error.code
+        chunks << error.provider_message.to_s if error.respond_to?(:provider_message) && error.provider_message
+        chunks << error.message.to_s
+        if error.respond_to?(:body) && error.body.is_a?(Hash)
+          body = error.body
+          chunks << body.dig("error", "message").to_s
+          chunks << body.dig(:error, :message).to_s
+          chunks << body.dig("error", "code").to_s
+          chunks << body.dig(:error, :code).to_s
+        end
+        chunks.join("\n")
       end
 
       MIXED_BUILTIN_AND_CUSTOM_TOOLS = /
@@ -82,6 +119,7 @@ module RecordingStudioAI
           "authentication" => "Provider authentication failed.",
           "authorization" => "Provider authorization failed.",
           "invalid_request" => "Provider rejected the request.",
+          "unsupported_model" => "Provider model is not available.",
           "rate_limit" => "Provider rate limit exceeded.",
           "timeout" => "Provider request timed out.",
           "connection" => "Provider connection failed.",

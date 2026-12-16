@@ -56,7 +56,11 @@ module RecordingStudioAI
           if custom_tool_rounds?(result, operation) && result.tool_calls.any?
             return @custom_tools.execute_rounds(run, request, planned, executions, operation: operation)
           end
-          return executions if stop_retries?(result)
+          if stop_retries?(result)
+            return nil if fallback_to_next_candidate?(result)
+
+            return executions
+          end
           break if retry_index >= @configuration.maximum_retries_per_candidate
           break unless wait_before_retry(request, retry_index)
         end
@@ -82,6 +86,16 @@ module RecordingStudioAI
 
       def stop_retries?(result)
         result.success? || !result.error&.retryable? || @stream_session&.visible_output
+      end
+
+      # A missing or shut-down model is not retried. The plan moves to the next
+      # candidate. Other non-retryable errors, and any error after visible
+      # stream output, still stop the plan.
+      def fallback_to_next_candidate?(result)
+        return false if result.success?
+        return false if @stream_session&.visible_output
+
+        result.error&.fallback_eligible?
       end
 
       def wait_before_retry(request, retry_index)

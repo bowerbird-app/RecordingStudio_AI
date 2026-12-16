@@ -110,7 +110,7 @@ class RecordingStudioAIAdminTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "input 100 per 1000000"
     assert_includes response.body, "gpt-priced"
     assert_includes response.body, "No price of its own. Uses the global catch-all."
-    assert_includes response.body, "gpt-5"
+    assert_includes response.body, "gpt-6.1-terra"
   end
 
   test "someone without the admin grant cannot read credit prices" do

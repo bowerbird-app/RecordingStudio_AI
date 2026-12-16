@@ -446,6 +446,7 @@ module RecordingStudioAI
       def attachment_parts(request)
         request[:attachments].map do |attachment|
           encoded = Base64.strict_encode64(attachment[:data])
+          detail = openai_attachment_detail(attachment)
           if attachment[:type] == :image
             { type: "input_image", image_url: "data:#{attachment[:content_type]};base64,#{encoded}" }
           else
@@ -454,8 +455,18 @@ module RecordingStudioAI
               filename: attachment[:filename] || "attachment",
               file_data: "data:#{attachment[:content_type]};base64,#{encoded}"
             }
-          end
+          end.tap { |part| part[:detail] = detail if detail }
         end
+      end
+
+      # input_image accepts low, high, original, and auto.
+      # input_file, including PDFs, accepts auto, low, and high. original becomes high.
+      def openai_attachment_detail(attachment)
+        detail = attachment[:detail]
+        return nil if detail.nil? || detail.to_s.empty?
+        return "high" if attachment[:type] != :image && detail == "original"
+
+        detail
       end
 
       def add_attachments_to_messages(messages, request)

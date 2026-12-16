@@ -2,7 +2,7 @@
 
 require_relative "constants"
 
-# Generation fields follow gpt-5. Hosted chat uses the same registration.
+# Generation and hosted chat share this registration.
 # reasoning.effort: none, low, medium (default), high, xhigh, max.
 RecordingStudioAI.models.register(
   provider: :openai,

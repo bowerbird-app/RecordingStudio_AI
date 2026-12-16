@@ -645,8 +645,10 @@ class PhaseThirteenAdministrationTest < RecordingStudioAI::Test::PersistenceCase
   def test_registered_model_keys_lists_registered_definitions
     keys = AdminScreens::RecordingStudioAIWidgets.registered_model_keys
 
-    assert_includes keys, "gpt-5-mini"
-    assert_includes keys, "gemini-2.5-flash"
+    assert_includes keys, "gpt-6.1-terra"
+    assert_includes keys, "gemini-3.5-flash-lite"
+    refute_includes keys, "gpt-5"
+    refute_includes keys, "gemini-2.5-flash"
     refute_includes keys, "calls-screen-one"
     assert_equal keys, keys.uniq.sort
   end

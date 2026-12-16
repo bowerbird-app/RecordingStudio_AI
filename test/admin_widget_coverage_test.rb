@@ -451,7 +451,7 @@ class AdminWidgetCoverageTest < RecordingStudioAI::Test::PersistenceCase
 
   def test_warning_items_reports_expensive_models_error_spikes_and_a_clean_scope
     root = create_recording_id
-    expensive = %w[GPT-5 o1-mini gemini-2.5-pro].map do |model|
+    expensive = %w[gpt-6.2-sol o1-mini gemini-3.1-pro-preview].map do |model|
       create_run(root_id: root, status: "completed", tokens: 1, resolved_model: model)
     end
     failing = Array.new(3) do
@@ -623,7 +623,7 @@ class AdminWidgetCoverageTest < RecordingStudioAI::Test::PersistenceCase
     @configuration.profiles = {
       empty: [],
       studio: [
-        { provider: :openai, model: "gpt-5" },
+        { provider: :openai, model: "gpt-6.1-terra" },
         RecordingStudioAI::Candidate.new(
           provider: :gemini, model: "gemini-2.5-flash", capabilities: %i[generation decision_choice]
         )
@@ -633,7 +633,7 @@ class AdminWidgetCoverageTest < RecordingStudioAI::Test::PersistenceCase
 
     rows = Widgets.profile_rows
     empty = rows.find { |row| row.profile == "empty" }
-    generated = rows.find { |row| row.profile == "studio" && row.model == "gpt-5" }
+    generated = rows.find { |row| row.profile == "studio" && row.model == "gpt-6.1-terra" }
     candidate = rows.find { |row| row.model == "gemini-2.5-flash" }
     decision = rows.find { |row| row.model == "gpt-5-mini" }
 
@@ -657,7 +657,7 @@ class AdminWidgetCoverageTest < RecordingStudioAI::Test::PersistenceCase
     assert_equal %w[Generative Decision], Widgets.profile_kind_filter_values
     assert_equal %w[empty studio plain], Widgets.profile_name_filter_values
     assert_equal %w[openai gemini], Widgets.profile_provider_filter_values
-    assert_includes Widgets.profile_model_filter_values, "gpt-5"
+    assert_includes Widgets.profile_model_filter_values, "gpt-6.1-terra"
     refute_includes Widgets.profile_model_filter_values, "—"
     assert Widgets.profile_row_has_kind?(candidate, "Decision")
     refute Widgets.profile_row_has_kind?(decision, "Generative")
@@ -746,15 +746,15 @@ class AdminWidgetCoverageTest < RecordingStudioAI::Test::PersistenceCase
     root = create_recording_id
     2.times do
       create_run(
-        root_id: root, status: "completed", tokens: 8, resolved_provider: "openai", resolved_model: "gpt-5"
+        root_id: root, status: "completed", tokens: 8, resolved_provider: "openai", resolved_model: "gpt-6.1-terra"
       )
     end
     create_run(
-      root_id: root, status: "completed", tokens: 2, resolved_provider: "gemini", resolved_model: "gemini-2.5-flash"
+      root_id: root, status: "completed", tokens: 2, resolved_provider: "gemini", resolved_model: "gemini-3.5-flash-lite"
     )
     context = admin_context(root: Actor.new(id: root), filters: { provider: "openai" })
     open_rows = Widgets.model_rows(context)
-    definition = RecordingStudioAI.models.fetch(:openai, "gpt-5")
+    definition = RecordingStudioAI.models.fetch(:openai, "gpt-6.1-terra")
     unsupported = Object.new
     def unsupported.supports_parameter?(_name) = true
     def unsupported.parameter(_name) = { default: nil }
@@ -764,7 +764,7 @@ class AdminWidgetCoverageTest < RecordingStudioAI::Test::PersistenceCase
     top_providers = Widgets.top_provider_call_rows(context, range: 1.day.ago..Time.current, limit: 1)
 
     assert(open_rows.all? { |row| row.provider == "openai" })
-    gpt = open_rows.find { |row| row.model == "gpt-5" }
+    gpt = open_rows.find { |row| row.model == "gpt-6.1-terra" }
     assert_equal 2, gpt.calls
     assert_equal(2, gpt.calls_series.sum { |point| point[:y] })
     assert_equal "1.0", gpt.temperature
@@ -778,7 +778,7 @@ class AdminWidgetCoverageTest < RecordingStudioAI::Test::PersistenceCase
     refute openai.configured
     assert_equal 2, openai.calls
     assert_equal RecordingStudioAI.models.for_provider(:openai).length, openai.models_count
-    assert_equal ["openai", "gpt-5", 2], top_models.first.values_at(0, 1, 3)
+    assert_equal ["openai", "gpt-6.1-terra", 2], top_models.first.values_at(0, 1, 3)
     assert_equal ["openai", 2], top_providers.first
   end
 

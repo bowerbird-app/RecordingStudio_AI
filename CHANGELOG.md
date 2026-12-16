@@ -5,6 +5,30 @@ Versioning and Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-16
+
+### Removed
+- Built-in registrations for `gpt-5`, `gpt-5-mini`, and `gpt-5-pro`. OpenAI shut those models down on 11 Dec 2026. The replacements are `gpt-6.1-terra` and `gpt-6.2-sol`.
+- Built-in registrations for `gemini-2.5-flash` and `gemini-2.5-pro`. Google shut those models down on 1 Dec 2026.
+
+### Added
+- `gpt-6.1-terra` at $1 input and $5 output per 1M tokens. Context window 1,050,000. Max output 128,000. Text, image, and PDF input. Structured output. Above 272K input tokens, input and cache rates double and output is 1.5x.
+- `gpt-6.2-sol` at $2 input and $10 output per 1M tokens. Same context, output, and long-context multipliers. The API rejects reasoning effort `none`. No default effort is published, so an omitted effort is not sent.
+- `gemini-3.5-flash-lite` at $0.30 input and $2.50 output per 1M tokens. Context window 1,048,576. Max output 65,536. Text, image, audio, video, and PDF input. Structured output.
+- `gemini-3.8-flash` at the current rate of $0.75 input and $3.75 output per 1M tokens. That rate rises to $1.50 input and $7.50 output on 1 Jan 2027. Same context, output, and modalities as Flash-Lite.
+- `gemini-3.1-pro-preview`, still available with no announced shutdown date, at $2 input and $12 output per 1M tokens for prompts up to 200k tokens. Prompts above 200k tokens are $4 input and $18 output.
+- Optional attachment `detail:` of `low`, `high`, `original`, or `auto`. OpenAI maps it onto `input_image` and `input_file`. Files, including PDFs, do not accept `original`, so that value is sent as `high`. Gemini maps `low`, `high`, and `original` to per-part `mediaResolution.level`. `auto` omits the field.
+
+### Changed
+- Default profiles are `low`: `gpt-6-luna`, `gemini-3.5-flash-lite`, `gpt-6-astra`, `jev-latest`; `medium`: `gpt-6.1-terra`, `gemini-3.8-flash`, then luna, astra, and Jev; `high`: `gpt-6.2-sol`, `gemini-3.1-pro-preview`, then luna, astra, and Jev. Luna stays the hosted-chat default. On `low` it is also the first generation candidate.
+- A provider error that says the model does not exist or was shut down is fallback-eligible. The plan moves to the next candidate and does not retry that model. Other invalid requests still stop the plan.
+- Credit examples use 1 credit = $0.001 of the published price: terra 1,000/5,000, sol 2,000/10,000, Flash-Lite 300/2,500, Gemini 3.8 Flash 750/3,750 until 1 Jan 2027, and Gemini 3.1 Pro Preview 2,000/12,000. Prices stay in host `credit_prices`. The gem does not store them on the model definition.
+
+### Upgrade notes
+- Bump to `0.27.0`. No migration. See [UPGRADING.md](UPGRADING.md#upgrading-to-0270).
+- Replace any profile, fallback, or credit entry that names `gpt-5`, `gpt-5-mini`, `gpt-5-pro`, `gemini-2.5-flash`, or `gemini-2.5-pro`.
+- On 1 Jan 2027, change the `gemini-3.8-flash` credit rates from 750/3,750 to 1,500/7,500 if 1 credit is still $0.001.
+
 ## [0.26.0] - 2026-11-19
 
 ### Changed
@@ -1331,7 +1355,8 @@ See [UPGRADING.md](UPGRADING.md) for the Recording Studio 4.2 host pin.
 - Rails and Recording Studio runtime dependencies; provider SDKs are deferred.
 - Dummy host validation for Recording Studio v3 integration.
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_AI/compare/v0.26.0...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_AI/compare/v0.27.0...HEAD
+[0.27.0]: https://github.com/bowerbird-app/RecordingStudio_AI/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/bowerbird-app/RecordingStudio_AI/compare/v0.25.3...v0.26.0
 [0.25.3]: https://github.com/bowerbird-app/RecordingStudio_AI/compare/v0.25.2...v0.25.3
 [0.25.2]: https://github.com/bowerbird-app/RecordingStudio_AI/compare/v0.25.1...v0.25.2

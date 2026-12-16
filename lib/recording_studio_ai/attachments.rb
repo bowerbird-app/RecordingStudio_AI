@@ -6,6 +6,7 @@ require "json"
 module RecordingStudioAI
   module Attachments
     TYPES = %i[image file].freeze
+    DETAIL_LEVELS = %w[low high original auto].freeze
     IMAGE_SIGNATURES = {
       "image/png" => "\x89PNG\r\n\x1A\n".b,
       "image/jpeg" => "\xFF\xD8\xFF".b,
@@ -73,14 +74,27 @@ module RecordingStudioAI
       else
         validate_file!(data, content_type, index)
       end
+      detail = normalize_detail!(attachment, index)
 
-      {
+      normalized = {
         type: type,
         content_type: content_type,
         data: data.b,
         filename: filename,
         byte_size: data.bytesize
       }
+      normalized[:detail] = detail if detail
+      normalized
+    end
+
+    def normalize_detail!(attachment, index)
+      raw = value(attachment, :detail)
+      return nil if raw.nil? || raw.to_s.strip.empty?
+
+      detail = raw.to_s
+      return detail if DETAIL_LEVELS.include?(detail)
+
+      reject!("attachments[#{index}].detail must be low, high, original, or auto")
     end
 
     def validate_image!(data, content_type, index)

@@ -983,7 +983,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
       status: "completed",
       operation: "generation",
       resolved_provider: "openai",
-      resolved_model: "gpt-5"
+      resolved_model: "gpt-6.1-terra"
     )
 
     get "/admin"
@@ -997,7 +997,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "href=\"/admin/screens/registered_models\""
     assert_includes response.body, "href=\"/admin/screens/profiles\""
     assert_includes response.body, "openai"
-    assert_includes response.body, "GPT-5"
+    assert_includes response.body, "GPT-6.1 Terra"
   end
 
   test "profiles screen lists generative and decision models" do
@@ -1007,20 +1007,19 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
     low = rows.select { |row| row.profile == "low" }
     assert_equal(
       [
-        ["openai", "gpt-5-mini", "Generative", 1, false],
-        ["gemini", "gemini-2.5-flash", "Generative", 2, false],
-        ["openai", "gpt-6-luna", "Generative", 3, false],
-        ["openai", "gpt-6-astra", "—", 4, false],
-        ["typesafe", "jev-latest", "Decision", 5, false]
+        ["openai", "gpt-6-luna", "Generative", 1, false],
+        ["gemini", "gemini-3.5-flash-lite", "Generative", 2, false],
+        ["openai", "gpt-6-astra", "—", 3, false],
+        ["typesafe", "jev-latest", "Decision", 4, false]
       ],
       low.map { |row| [row.provider, row.model, row.kind, row.position, row.default_profile] }
     )
     medium = rows.select { |row| row.profile == "medium" }
     assert medium.all?(&:default_profile)
-    assert_equal "gpt-5", medium.find { |row| row.kind == "Generative" && row.provider == "openai" }.model
+    assert_equal "gpt-6.1-terra", medium.find { |row| row.kind == "Generative" && row.provider == "openai" }.model
     assert_equal "Decision", medium.find { |row| row.model == "jev-latest" }.kind
     high = rows.select { |row| row.profile == "high" }
-    assert_equal %w[gpt-5-pro gemini-2.5-pro gpt-6-luna gpt-6-astra jev-latest], high.map(&:model)
+    assert_equal %w[gpt-6.2-sol gemini-3.1-pro-preview gpt-6-luna gpt-6-astra jev-latest], high.map(&:model)
     assert_equal ["Generative", "Generative", "Generative", "—", "Decision"], high.map(&:kind)
     refute high.any?(&:default_profile)
 
@@ -1041,10 +1040,12 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
     get "/admin/screens/profiles/table"
 
     assert_response :success
-    assert_includes response.body, "gpt-5-mini"
-    assert_includes response.body, "gpt-5-pro"
-    assert_includes response.body, "gemini-2.5-flash"
-    assert_includes response.body, "gemini-2.5-pro"
+    assert_includes response.body, "gpt-6.1-terra"
+    assert_includes response.body, "gpt-6.2-sol"
+    assert_includes response.body, "gemini-3.5-flash-lite"
+    assert_includes response.body, "gemini-3.1-pro-preview"
+    refute_includes response.body, "gpt-5-mini"
+    refute_includes response.body, "gemini-2.5-pro"
     assert_includes response.body, "jev-latest"
     assert_includes response.body, "Generative"
     assert_includes response.body, "Decision"
@@ -1081,30 +1082,30 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes response.body, "jev-latest"
-    refute_includes response.body, "gpt-5-mini"
-    refute_includes response.body, "gemini-2.5-flash"
-    refute_includes response.body, "gpt-5-pro"
+    refute_includes response.body, "gpt-6-luna"
+    refute_includes response.body, "gemini-3.5-flash-lite"
+    refute_includes response.body, "gpt-6.2-sol"
 
     get "/admin/screens/profiles/table", params: { profile: "high" }
 
     assert_response :success
-    assert_includes response.body, "gpt-5-pro"
-    refute_includes response.body, "gpt-5-mini"
-    refute_includes response.body, "gemini-2.5-flash"
+    assert_includes response.body, "gpt-6.2-sol"
+    assert_includes response.body, "gemini-3.1-pro-preview"
+    refute_includes response.body, "gemini-3.5-flash-lite"
 
     get "/admin/screens/profiles/table", params: { provider: "typesafe" }
 
     assert_response :success
     assert_includes response.body, "jev-latest"
-    refute_includes response.body, "gpt-5-mini"
-    refute_includes response.body, "gemini-2.5-pro"
+    refute_includes response.body, "gpt-6-luna"
+    refute_includes response.body, "gemini-3.1-pro-preview"
 
-    get "/admin/screens/profiles/table", params: { model: "gpt-5-mini" }
+    get "/admin/screens/profiles/table", params: { model: "gpt-6-luna" }
 
     assert_response :success
-    assert_includes response.body, "gpt-5-mini"
+    assert_includes response.body, "gpt-6-luna"
     refute_includes response.body, "jev-latest"
-    refute_includes response.body, "gemini-2.5-flash"
+    refute_includes response.body, "gemini-3.5-flash-lite"
 
     get "/admin/screens/profiles/table", params: { kind: "Decision", profile: "low", provider: "typesafe", model: "jev-latest" }
 
@@ -1112,7 +1113,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "jev-latest"
     assert_includes response.body, ">low<"
     refute_includes response.body, ">medium<"
-    refute_includes response.body, "gpt-5-mini"
+    refute_includes response.body, "gpt-6-luna"
 
     get "/admin/screens/profiles", params: { kind: "Decision", profile: "low" }
 
@@ -1143,7 +1144,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_includes response.body, "jev-latest"
         assert_includes response.body, "Décision"
-        refute_includes response.body, "gpt-5-mini"
+        refute_includes response.body, "gpt-6-luna"
       end
     end
   end
@@ -1188,7 +1189,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
       status: "completed",
       operation: "generation",
       resolved_provider: "openai",
-      resolved_model: "gpt-5"
+      resolved_model: "gpt-6.1-terra"
     )
 
     get "/admin/screens/registered_models"
@@ -1200,15 +1201,15 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
     get "/admin/screens/registered_models/table"
 
     assert_response :success
-    assert_includes response.body, "gpt-5"
+    assert_includes response.body, "gpt-6.1-terra"
     assert_includes response.body, "openai"
-    assert_includes response.body, "gemini-2.5-flash"
+    assert_includes response.body, "gemini-3.5-flash-lite"
     assert_includes response.body, "Temperature"
     assert_includes response.body, "Verbosity"
     assert_includes response.body, "Reasoning"
     assert_includes response.body, "flat-pack--chart"
     assert_includes response.body, "provider=openai"
-    assert_includes response.body, "model=gpt-5"
+    assert_includes response.body, "model=gpt-6.1-terra"
     assert_includes response.body, "date_range_preset=last_30_days"
     refute_includes response.body, "API model"
     refute_includes response.body, "Calls (30d)"
@@ -1225,9 +1226,9 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
     get "/admin/screens/registered_models/table", params: { provider: "openai" }
 
     assert_response :success
-    assert_includes response.body, "gpt-5"
+    assert_includes response.body, "gpt-6.1-terra"
     assert_includes response.body, "openai"
-    refute_includes response.body, "gemini-2.5-flash"
+    refute_includes response.body, "gemini-3.5-flash-lite"
     refute_includes response.body, ">gemini<"
   end
 
