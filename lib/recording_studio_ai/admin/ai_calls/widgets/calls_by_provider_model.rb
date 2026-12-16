@@ -8,8 +8,7 @@ module AdminScreens
     description { Copy.t("admin.widgets.calls_by_provider_model.description") }
     metadata { { period_label: Copy.t("common.last_30_days") } }
     value do |context|
-      runs = AdminScreens::RecordingStudioAIWidgets.site_runs_scope(context).where(created_at: 30.days.ago..Time.current)
-      AdminScreens::RecordingStudioAIWidgets.number(runs.count)
+      AdminScreens::RecordingStudioAIWidgets.site_runs_scope(context).where(created_at: 30.days.ago..Time.current).count
     end
     change do |context|
       runs = AdminScreens::RecordingStudioAIWidgets.site_runs_scope(context)

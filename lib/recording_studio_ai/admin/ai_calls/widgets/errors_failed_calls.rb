@@ -9,9 +9,7 @@ module AdminScreens
     metadata { { period_label: Copy.t("common.last_30_days") } }
     value do |context|
       failed_runs = AdminScreens::RecordingStudioAIWidgets.site_runs_scope(context).where(status: "failed")
-      AdminScreens::RecordingStudioAIWidgets.number(
-        failed_runs.where(created_at: AdminScreens::RecordingStudioAIWidgets.trailing_weeks_range(weeks_back: 4)).count
-      )
+      failed_runs.where(created_at: AdminScreens::RecordingStudioAIWidgets.trailing_weeks_range(weeks_back: 4)).count
     end
     change do |context|
       failed_runs = AdminScreens::RecordingStudioAIWidgets.site_runs_scope(context).where(status: "failed")

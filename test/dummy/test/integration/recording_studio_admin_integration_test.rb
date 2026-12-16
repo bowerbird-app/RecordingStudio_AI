@@ -6,6 +6,8 @@ require_relative "../../../support/i18n_backend_isolation"
 class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 
+  AI_SECTION_PATH = "/admin/sections/recording_studio_ai"
+
   setup do
     @user = User.create!(email: "admin-surface-#{SecureRandom.hex(4)}@example.com", password: "password123")
     workspace = Workspace.create!(name: "Admin surface workspace")
@@ -33,7 +35,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
   test "recording studio admin surface includes recording studio ai section" do
     authenticate_for_admin!
 
-    get "/admin"
+    get AI_SECTION_PATH
 
     assert_response :success
     assert_includes response.body, "Recording Studio AI"
@@ -329,7 +331,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
   test "errors failed calls widget links to failed ai calls" do
     authenticate_for_admin!
 
-    get "/admin"
+    get AI_SECTION_PATH
 
     assert_response :success
     assert_includes response.body, "href=\"/admin/screens/ai_calls?run_status=failed\""
@@ -338,7 +340,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
   test "tool calls widget links to tool calls screen" do
     authenticate_for_admin!
 
-    get "/admin"
+    get AI_SECTION_PATH
 
     assert_response :success
     assert_includes response.body, "href=\"/admin/screens/tool_calls\""
@@ -347,7 +349,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
   test "registered custom tools widget and section link to the tools screen" do
     authenticate_for_admin!
 
-    get "/admin"
+    get AI_SECTION_PATH
 
     assert_response :success
     assert_includes response.body, "Custom tools"
@@ -370,7 +372,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
       idempotent: true
     )
 
-    get "/admin"
+    get AI_SECTION_PATH
 
     assert_response :success
     refute_includes response.body, "/recording_studio_ai/admin/custom_tools"
@@ -381,7 +383,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
   test "ai metric widgets on the dashboard link to grouped screens" do
     authenticate_for_admin!
 
-    get "/admin"
+    get AI_SECTION_PATH
 
     assert_response :success
     assert_includes response.body, "AI run health"
@@ -431,7 +433,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
     )
     dates = series.flat_map { |row| Array(row[:data] || row["data"]).map { |point| (point[:x] || point["x"]).to_s } }
 
-    get "/admin"
+    get AI_SECTION_PATH
     assert_response :success
     assert_equal :last_30_days, RecordingStudioAI::Admin::MetricChart::DEFAULT_WINDOW
     assert window[:start_at]
@@ -579,16 +581,14 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
     fresh = create_run!(status: "completed", operation: "generation", resolved_model: "deep-ok", total_tokens: 9)
     fresh.update_columns(profile_key: "deep-ok-profile")
 
-    ["/admin", "/admin/sections/recording_studio_ai"].each do |path|
-      get path
-      assert_response :success
-      failed_href = response.body[%r{href="(/admin/screens/ai_runs_health\?[^"]*run_status=failed[^"]*)"}]
-      stuck_href = response.body[%r{href="(/admin/screens/ai_runs_health\?[^"]*stuck=1[^"]*)"}]
-      assert failed_href, "expected Failed runs widget on #{path} to link to filtered health"
-      assert stuck_href, "expected Stuck runs widget on #{path} to link to filtered health"
-      assert_includes failed_href, "date_range_preset=last_30_days"
-      assert_includes stuck_href, "date_range_preset=last_30_days"
-    end
+    get AI_SECTION_PATH
+    assert_response :success
+    failed_href = response.body[%r{href="(/admin/screens/ai_runs_health\?[^"]*run_status=failed[^"]*)"}]
+    stuck_href = response.body[%r{href="(/admin/screens/ai_runs_health\?[^"]*stuck=1[^"]*)"}]
+    assert failed_href, "expected Failed runs widget to link to filtered health"
+    assert stuck_href, "expected Stuck runs widget to link to filtered health"
+    assert_includes failed_href, "date_range_preset=last_30_days"
+    assert_includes stuck_href, "date_range_preset=last_30_days"
 
     get "/admin/screens/ai_runs_health", params: { run_status: "failed", date_range_preset: "last_30_days" }
     assert_response :success
@@ -690,15 +690,31 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
       dashboard
     )
 
-    get "/admin"
+    get AI_SECTION_PATH
     assert_response :success
     assert_equal stuck.to_s, widget_metric_text(response.body, "Stuck runs")
     assert_includes widget_html(response.body, "Stuck runs"), "data-flat-pack--chart-series-value"
-    assert_equal AdminScreens::RecordingStudioAIWidgets.number(tokens),
-                 widget_metric_text(response.body, "Tokens by profile")
-    assert_equal failed_window.to_s, widget_metric_text(response.body, "Failed runs")
-    assert_equal batches.to_s, widget_metric_text(response.body, "Batches by status")
-    assert_equal retry_rate, widget_metric_text(response.body, "Retry or fallback rate")
+    tokens_widget = AdminScreens::RecordingStudioAITokensByProfileWidget.resolve(dashboard)
+    failed_widget = AdminScreens::RecordingStudioAIFailedOverTimeWidget.resolve(dashboard)
+    batches_widget = AdminScreens::RecordingStudioAIBatchesByStatusWidget.resolve(dashboard)
+    retry_widget = AdminScreens::RecordingStudioAIFallbackRetryRateWidget.resolve(dashboard)
+    stuck_widget = AdminScreens::RecordingStudioAIStuckWidget.resolve(dashboard)
+    assert_equal stuck, stuck_widget.value
+    assert_kind_of Numeric, stuck_widget.value
+    assert_equal tokens, tokens_widget.value
+    assert_kind_of Numeric, tokens_widget.value
+    assert_equal failed_window, failed_widget.value
+    assert_kind_of Numeric, failed_widget.value
+    assert_equal batches, batches_widget.value
+    assert_kind_of Numeric, batches_widget.value
+    assert_equal retry_rate, retry_widget.value
+    assert_kind_of Numeric, retry_widget.value
+    assert_equal "%", retry_widget.metadata[:unit_label]
+    assert_nil stuck_widget.metadata[:unit_label]
+    assert_equal tokens_widget.value.to_s, widget_metric_text(response.body, "Tokens by profile")
+    assert_equal failed_widget.value.to_s, widget_metric_text(response.body, "Failed runs")
+    assert_equal batches_widget.value.to_s, widget_metric_text(response.body, "Batches by status")
+    assert_equal retry_widget.value.to_s, widget_metric_text(response.body, "Retry or fallback rate")
 
     get "/admin/screens/ai_runs_health"
     assert_response :success
@@ -714,13 +730,13 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal failed_window, chart_series_total(response.body)
     assert_includes response.body,
-                    %(<p class="text-5xl font-bold leading-none text-(--surface-content-color)">#{AdminScreens::RecordingStudioAIWidgets.number(failed_window)}</p>)
+                    %(<p class="text-5xl font-bold leading-none text-(--surface-content-color)">#{failed_window}</p>)
 
     get "/admin/screens/provider_batches/chart"
     assert_response :success
     assert_equal batches, batches_chart_total(response.body)
     assert_includes response.body,
-                    %(<p class="text-5xl font-bold leading-none text-(--surface-content-color)">#{AdminScreens::RecordingStudioAIWidgets.number(batches)}</p>)
+                    %(<p class="text-5xl font-bold leading-none text-(--surface-content-color)">#{batches}</p>)
   end
 
   test "provider batches screen lists jobs for the current root" do
@@ -885,9 +901,12 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
       initiator_kind: "user"
     )
 
-    get "/admin"
+    get AI_SECTION_PATH
     assert_response :success
-    assert_equal AdminScreens::RecordingStudioAIWidgets.number(before + 1),
+    calls_widget = AdminScreens::RecordingStudioAIAICallsWindowsWidget.resolve(admin_dashboard_context)
+    assert_equal before + 1, calls_widget.value
+    assert_kind_of Numeric, calls_widget.value
+    assert_equal calls_widget.value.to_s,
                  widget_metric_text(response.body, "AI calls")
   end
 
@@ -967,7 +986,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
       prompt_name_snapshot: "Text Summary"
     )
 
-    get "/admin"
+    get AI_SECTION_PATH
 
     assert_response :success
     assert_includes response.body, "Registered prompts"
@@ -986,7 +1005,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
       resolved_model: "gpt-5"
     )
 
-    get "/admin"
+    get AI_SECTION_PATH
 
     assert_response :success
     assert_includes response.body, "Registered providers"
@@ -1873,7 +1892,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
   test "retry rate by model widget links to attempts" do
     authenticate_for_admin!
 
-    get "/admin"
+    get AI_SECTION_PATH
 
     assert_response :success
     assert_includes response.body, "Retry rate by model"
@@ -1910,11 +1929,15 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
     previous = RecordingStudioAI::Run.where(created_at: 60.days.ago..30.days.ago).sum(:retry_count)
     change = AdminScreens::RecordingStudioAIWidgets.percentage_change_label(current: current, previous: previous)
 
-    get "/admin"
+    get AI_SECTION_PATH
 
     assert_response :success
     card = widget_html(response.body, "Retry rate by model")
-    assert_includes card, ">#{AdminScreens::RecordingStudioAIWidgets.number(current)}<"
+    retry_widget = AdminScreens::RecordingStudioAIRetryRateByModelWidget.resolve(admin_dashboard_context)
+    assert_equal current, retry_widget.value
+    assert_kind_of Numeric, retry_widget.value
+    assert_nil retry_widget.metadata[:unit_label]
+    assert_includes card, ">#{retry_widget.value}<"
     assert_includes card, change
     assert_includes card, "text-[var(--color-danger-background-color)]" if current > previous
   end
@@ -1999,10 +2022,70 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "dashboard widgets pass numeric values and unit metadata" do
+    authenticate_for_admin!
+    create_run!(
+      status: "completed",
+      operation: "generation",
+      resolved_model: "spend-decimal",
+      total_tokens: 3432,
+      latency_ms: 1800
+    )
+    context = admin_dashboard_context
+    spend = AdminScreens::RecordingStudioAIEstimatedSpendWidget
+    decimal = BigDecimal("3432.5")
+
+    widgets = AdminScreens::RecordingStudioAIWidgets
+    original_scope = widgets.method(:site_runs_scope)
+    decimal_relation = spend_sum_relation(decimal)
+    widgets.define_singleton_method(:site_runs_scope) { |*_args, **| decimal_relation }
+    begin
+      assert_equal decimal, spend.value.call(context)
+      assert_instance_of BigDecimal, spend.value.call(context)
+    ensure
+      widgets.define_singleton_method(:site_runs_scope) do |*args, **kwargs, &block|
+        original_scope.call(*args, **kwargs, &block)
+      end
+    end
+    assert_equal "$", spend.metadata.call(context)[:unit_prefix]
+    assert_equal "ms", AdminScreens::RecordingStudioAISlowCallsWidget.metadata.call(context)[:unit_label]
+    assert_equal "ms", AdminScreens::RecordingStudioAIPromptP90LatencyWidget.metadata.call(context)[:unit_label]
+
+    resolved_spend = spend.resolve(context)
+    raw_spend = AdminScreens::RecordingStudioAIWidgets.site_runs_scope(context)
+                                                     .where(created_at: 30.days.ago..Time.current)
+                                                     .where.not(total_tokens: nil)
+                                                     .sum(:total_tokens)
+    assert_equal raw_spend, resolved_spend.value
+    assert_equal raw_spend.class, resolved_spend.value.class
+    assert_kind_of Numeric, resolved_spend.value
+    assert_equal "$", resolved_spend.metadata[:unit_prefix]
+
+    slow = AdminScreens::RecordingStudioAISlowCallsWidget.resolve(context)
+    prompt = AdminScreens::RecordingStudioAIPromptP90LatencyWidget.resolve(context)
+    assert_kind_of Integer, slow.value
+    assert_kind_of Integer, prompt.value
+    assert_equal "ms", slow.metadata[:unit_label]
+    assert_equal "ms", prompt.metadata[:unit_label]
+
+    [
+      AdminScreens::RecordingStudioAIAICallsWindowsWidget,
+      AdminScreens::RecordingStudioAIToolCallsWidget,
+      AdminScreens::RecordingStudioAICallsByProviderModelWidget,
+      AdminScreens::RecordingStudioAIErrorsFailedCallsWidget,
+      AdminScreens::RecordingStudioAIRetryRateByModelWidget
+    ].each do |widget|
+      resolved = widget.resolve(context)
+      assert_kind_of Numeric, resolved.value, widget.key
+      assert_nil resolved.metadata[:unit_label], widget.key
+      assert_nil resolved.metadata[:unit_prefix], widget.key
+    end
+  end
+
   test "estimated spend widget links to estimated spend screen" do
     authenticate_for_admin!
 
-    get "/admin"
+    get AI_SECTION_PATH
 
     assert_response :success
     assert_includes response.body, "href=\"/admin/screens/estimated_spend\""
@@ -2015,13 +2098,13 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
     assert_operator widget_keys.index("widgets.recording_studio_ai.prompt_p90_latency"),
                     :<,
                     widget_keys.index("widgets.recording_studio_ai.slow_calls")
-    calls_at = response.body.index("<h3 class=\"text-xl font-semibold\">Calls by provider/model</h3>")
-    tokens_at = response.body.index("<h3 class=\"text-xl font-semibold\">Estimated token usage</h3>")
+    calls_at = response.body.index(">Calls by provider/model</h3>")
+    tokens_at = response.body.index(">Estimated token usage</h3>")
     assert calls_at, "expected Calls by provider/model on the dashboard"
     assert tokens_at, "expected Estimated token usage on the dashboard"
     assert_operator calls_at, :<, tokens_at
-    prompt_p90_at = response.body.index("<h3 class=\"text-xl font-semibold\">AI Prompt P90 latency</h3>")
-    response_p90_at = response.body.index("<h3 class=\"text-xl font-semibold\">AI Response P90 latency</h3>")
+    prompt_p90_at = response.body.index(">AI Prompt P90 latency</h3>")
+    response_p90_at = response.body.index(">AI Response P90 latency</h3>")
     assert prompt_p90_at, "expected AI Prompt P90 latency on the dashboard"
     assert response_p90_at, "expected AI Response P90 latency on the dashboard"
     assert_operator prompt_p90_at, :<, response_p90_at
@@ -2084,7 +2167,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
   test "calls by provider model widget links to its screen" do
     authenticate_for_admin!
 
-    get "/admin"
+    get AI_SECTION_PATH
 
     assert_response :success
     assert_includes response.body, "href=\"/admin/screens/calls_by_provider_model\""
@@ -2232,7 +2315,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
   test "ai calls p90 latency widget links to latency by model" do
     authenticate_for_admin!
 
-    get "/admin"
+    get AI_SECTION_PATH
 
     assert_response :success
     assert_includes response.body, "AI Response P90 latency"
@@ -2288,7 +2371,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
   test "prompt p90 latency widget links to latency by prompt" do
     authenticate_for_admin!
 
-    get "/admin"
+    get AI_SECTION_PATH
 
     assert_response :success
     assert_includes response.body, "AI Prompt P90 latency"
@@ -2569,6 +2652,25 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
     chart = container&.at_css("[data-flat-pack--chart-options-value]")
     assert chart, "expected chart options on #{title}"
     JSON.parse(chart["data-flat-pack--chart-options-value"])
+  end
+
+  def admin_dashboard_context
+    controller = Object.new
+    root = @root_recording
+    controller.define_singleton_method(:current_root_recording) { root }
+    RecordingStudioAdmin::Context.new(current_actor: @user, controller: controller)
+  end
+
+  def spend_sum_relation(total)
+    leaf = Object.new
+    leaf.define_singleton_method(:sum) { |*| total }
+    chain = Object.new
+    chain.define_singleton_method(:not) { |*| leaf }
+    relation = Object.new
+    relation.define_singleton_method(:where) do |*args, **kwargs|
+      args.empty? && kwargs.empty? ? chain : relation
+    end
+    relation
   end
 
   def widget_metric_text(html, title)

@@ -8,10 +8,9 @@ module AdminScreens
     description { Copy.t("admin.widgets.retry_rate_by_model.description") }
     metadata { { period_label: Copy.t("common.last_30_days") } }
     value do |context|
-      retries = AdminScreens::RecordingStudioAIWidgets.site_runs_scope(context)
-                                                      .where(created_at: 30.days.ago..Time.current)
-                                                      .sum(:retry_count)
-      AdminScreens::RecordingStudioAIWidgets.number(retries)
+      AdminScreens::RecordingStudioAIWidgets.site_runs_scope(context)
+                                            .where(created_at: 30.days.ago..Time.current)
+                                            .sum(:retry_count)
     end
     change do |context|
       scope = AdminScreens::RecordingStudioAIWidgets.site_runs_scope(context)

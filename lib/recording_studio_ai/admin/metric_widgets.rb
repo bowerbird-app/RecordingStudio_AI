@@ -46,15 +46,21 @@ module AdminScreens
       title { Copy.t("admin.widgets.#{copy}.title") }
       subtitle { Copy.t("admin.widgets.#{copy}.subtitle") }
       description { Copy.t("admin.widgets.#{copy}.description") }
-      metadata { { period_label: Copy.t("common.last_30_days") } } unless card.identifier == "ai_runs.stuck"
+      unless card.identifier == "ai_runs.stuck"
+        metadata do
+          meta = { period_label: Copy.t("common.last_30_days") }
+          meta[:unit_label] = "%" if card.identifier == "ai_runs.fallback_retry_rate"
+          meta
+        end
+      end
       if %w[ai_runs.failed_over_time ai_runs.stuck ai_runs.fallback_retry_rate].include?(card.identifier)
         change_good_when :down
       end
 
       if card.identifier == "ai_runs.stuck"
         value do |context|
-          AdminScreens::RecordingStudioAIWidgets.number(
-            RecordingStudioAI::Admin::MetricRead.scalar("ai_runs.stuck", admin_context: context).to_i
+          AdminScreens.compactable_number(
+            RecordingStudioAI::Admin::MetricRead.scalar("ai_runs.stuck", admin_context: context)
           )
         end
         chart_type :line
@@ -109,19 +115,26 @@ module AdminScreens
 
   def self.metric_widget_value(card, context)
     if card.identifier == "ai_runs.fallback_retry_rate"
-      return format(
-        "%.0f%%",
+      return compactable_number(
         RecordingStudioAI::Admin::MetricRead.window_ratio(card.identifier, admin_context: context) * 100
       )
     end
 
-    AdminScreens::RecordingStudioAIWidgets.number(
+    compactable_number(
       RecordingStudioAI::Admin::MetricRead.window_sum(
         card.identifier,
         admin_context: context,
         group_by: card.group_by
-      ).to_i
+      )
     )
+  end
+
+  def self.compactable_number(value)
+    number = value.is_a?(Numeric) ? value : value.to_f
+    return number unless number.finite?
+    return number.to_i if number == number.to_i
+
+    number
   end
 
   def self.metric_chart_options(card, context)

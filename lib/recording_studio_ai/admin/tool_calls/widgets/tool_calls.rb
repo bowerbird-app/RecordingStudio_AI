@@ -8,10 +8,9 @@ module AdminScreens
     description { Copy.t("admin.widgets.tool_calls.description") }
     metadata { { period_label: Copy.t("common.last_30_days") } }
     value do |context|
-      count = AdminScreens::RecordingStudioAIWidgets.site_tool_scope(context)
-                                                    .where(created_at: AdminScreens::RecordingStudioAIWidgets.trailing_weeks_range(weeks_back: 4))
-                                                    .count
-      AdminScreens::RecordingStudioAIWidgets.number(count)
+      AdminScreens::RecordingStudioAIWidgets.site_tool_scope(context)
+                                            .where(created_at: AdminScreens::RecordingStudioAIWidgets.trailing_weeks_range(weeks_back: 4))
+                                            .count
     end
     change do |context|
       scope = AdminScreens::RecordingStudioAIWidgets.site_tool_scope(context)

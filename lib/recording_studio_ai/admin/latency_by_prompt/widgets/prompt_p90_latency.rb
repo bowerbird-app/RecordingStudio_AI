@@ -6,11 +6,10 @@ module AdminScreens
     title { Copy.t("admin.widgets.prompt_p90_latency.title") }
     subtitle { Copy.t("admin.widgets.prompt_p90_latency.subtitle") }
     description { Copy.t("admin.widgets.prompt_p90_latency.description") }
-    metadata { { period_label: Copy.t("common.last_30_days") } }
+    metadata { { period_label: Copy.t("common.last_30_days"), unit_label: "ms" } }
     value do |context|
-      p90_latency = AdminScreens::RecordingStudioAIWidgets.latency_chart_rows(context, dimension: :prompt)
-                                                          .first&.p90_latency_ms.to_i
-      "#{AdminScreens::RecordingStudioAIWidgets.number(p90_latency)} ms"
+      AdminScreens::RecordingStudioAIWidgets.latency_chart_rows(context, dimension: :prompt)
+                                            .first&.p90_latency_ms.to_i
     end
     change do |context|
       runs = AdminScreens::RecordingStudioAIWidgets.site_runs_scope(context).where.not(latency_ms: nil)

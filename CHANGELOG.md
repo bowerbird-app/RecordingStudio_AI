@@ -5,6 +5,19 @@ Versioning and Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-16
+
+### Changed
+- Admin widget values are numbers. Recording Studio Admin `2.22.0` compacts them, so `3432` shows as `3.4K`.
+- Retry or fallback rate sets `metadata[:unit_label]` to `%`. Prompt and response P90 latency set it to `ms`.
+- The estimated token usage widget passes the token sum through unchanged, including a fractional sum, and sets `metadata[:unit_prefix]` to `$`.
+- List and table text still uses the delimited `number` helper.
+- The dummy pins `recording_studio_admin` `>= 2.22.0` at tag `v2.22.0`. `GET /admin` is the sections search page. The AI section is `/admin/sections/recording_studio_ai`.
+
+### Upgrade notes
+- Bump to `0.27.0`. No RecordingStudioAI migration. See [UPGRADING.md](UPGRADING.md#upgrading-to-0270).
+- Hosts that mount Admin need `recording_studio_admin` `>= 2.22.0`. Drop `root_section` from `recording_studio_admin_for`.
+
 ## [0.26.0] - 2026-11-19
 
 ### Changed

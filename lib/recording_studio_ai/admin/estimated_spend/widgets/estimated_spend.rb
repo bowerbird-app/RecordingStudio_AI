@@ -6,11 +6,10 @@ module AdminScreens
     title { Copy.t("admin.widgets.estimated_spend.title") }
     subtitle { Copy.t("admin.widgets.estimated_spend.subtitle") }
     description { Copy.t("admin.widgets.estimated_spend.description") }
-    metadata { { period_label: Copy.t("common.last_30_days") } }
+    metadata { { period_label: Copy.t("common.last_30_days"), unit_prefix: "$" } }
     value do |context|
       runs = AdminScreens::RecordingStudioAIWidgets.site_runs_scope(context)
-      total_tokens = runs.where(created_at: 30.days.ago..Time.current).where.not(total_tokens: nil).sum(:total_tokens)
-      AdminScreens::RecordingStudioAIWidgets.number(total_tokens)
+      runs.where(created_at: 30.days.ago..Time.current).where.not(total_tokens: nil).sum(:total_tokens)
     end
     change do |context|
       now = Time.current

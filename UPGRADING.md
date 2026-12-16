@@ -1,5 +1,23 @@
 # Upgrading RecordingStudioAI
 
+## Upgrading to 0.27.0
+
+Admin widgets pass raw numbers. Recording Studio Admin `2.22.0` compacts a numeric value (`3432` shows as `3.4K`) and reads `metadata[:unit_label]` and `metadata[:unit_prefix]`.
+
+- Retry or fallback rate uses `unit_label` `%`. The value is the percent, so `12` with that label is 12%.
+- Prompt P90 latency and response P90 latency use `unit_label` `ms`.
+- Estimated token usage passes the token sum with no integer truncation and uses `unit_prefix` `$`.
+- Call counts, tool calls, failed calls, stuck runs, tokens, and batches are the raw counts.
+- Delimited numbers remain on list rows and table text.
+
+The dummy app pins Admin `>= 2.22.0` at tag `v2.22.0`. Admin `2.21.0` makes `GET /admin` the sections search page and ignores `root_section`. Open this section at `/admin/sections/recording_studio_ai`.
+
+### Upgrade steps
+
+1. Install RecordingStudioAI `0.27.0`. No RecordingStudioAI migration.
+2. Pin `recording_studio_admin` to `>= 2.22.0` (tag `v2.22.0` or newer).
+3. Remove `root_section` from `recording_studio_admin_for`. Link staff to `/admin/sections/recording_studio_ai` for the AI dashboard.
+
 ## Upgrading to 0.26.0
 
 Development pins move to Recording Studio `v7.8.0` (`~> 7.8`), Flatpack `v0.2.0` (`~> 0.2`), Logs `v0.9.0` (`~> 0.9`), and Metrics `v0.10.0` (`~> 0.10`). The dummy app moves to Accessible `v0.58.0`, Admin `v2.19.1`, Trashable `v1.3.0`, Root Switchable `v0.17.0`, and Cache `v0.8.0`. `view_component` stays `4.19.0`. Gemspec ranges are unchanged. `recording_studio_moveable` is not pinned here.

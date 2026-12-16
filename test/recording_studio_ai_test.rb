@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioAITest < Minitest::Test
   def test_version_matches_initial_addon_release
-    assert_equal "0.26.0", RecordingStudioAI::VERSION
+    assert_equal "0.27.0", RecordingStudioAI::VERSION
   end
 
   def test_admin_catalog_uses_public_rsa_registration
@@ -88,8 +88,8 @@ class RecordingStudioAITest < Minitest::Test
     dummy_pins = [
       'gem "recording_studio_accessible", "~> 0.58", ' \
       'github: "bowerbird-app/RecordingStudio_accessible", tag: "v0.58.0"',
-      'gem "recording_studio_admin", "~> 2.19", ' \
-      'github: "bowerbird-app/RecordingStudio_admin", tag: "v2.19.1"',
+      'gem "recording_studio_admin", ">= 2.22.0", ' \
+      'github: "bowerbird-app/RecordingStudio_admin", tag: "v2.22.0"',
       'gem "recording_studio_trashable", "~> 1.3", ' \
       'github: "bowerbird-app/RecordingStudio_trashable", tag: "v1.3.0", require: false',
       'gem "recording_studio_root_switchable", "~> 0.17", ' \
