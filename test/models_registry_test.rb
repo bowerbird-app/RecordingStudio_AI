@@ -169,8 +169,9 @@ class ModelsRegistryTest < Minitest::Test
   end
 
   def test_builtin_generation_models_declare_the_generation_operation_only
-    [[:openai, "gpt-5-mini"], [:openai, "gpt-5"], [:openai, "gpt-5-pro"],
-     [:gemini, "gemini-2.5-flash"], [:gemini, "gemini-2.5-pro"]].each do |provider, model|
+    [[:openai, "gpt-6.1-terra"], [:openai, "gpt-6.2-sol"],
+     [:gemini, "gemini-3.5-flash-lite"], [:gemini, "gemini-3.8-flash"],
+     [:gemini, "gemini-3.1-pro-preview"]].each do |provider, model|
       definition = RecordingStudioAI.models.fetch(provider, model)
 
       assert_equal [:generation], definition.operations, "#{provider}/#{model} operations"
@@ -253,21 +254,26 @@ class ModelsRegistryTest < Minitest::Test
   def test_builtin_models_are_registered_for_default_profiles
     registry = RecordingStudioAI.models
 
-    assert registry.fetch(:openai, "gpt-5-mini")
-    assert registry.fetch(:openai, "gpt-5")
-    assert registry.fetch(:openai, "gpt-5-pro")
-    assert registry.fetch(:gemini, "gemini-2.5-flash")
-    assert registry.fetch(:gemini, "gemini-2.5-pro")
+    assert registry.fetch(:openai, "gpt-6.1-terra")
+    assert registry.fetch(:openai, "gpt-6.2-sol")
+    assert registry.fetch(:gemini, "gemini-3.5-flash-lite")
+    assert registry.fetch(:gemini, "gemini-3.8-flash")
+    assert registry.fetch(:gemini, "gemini-3.1-pro-preview")
     assert registry.fetch(:typesafe, "jev-latest")
     assert registry.fetch(:openai, "gpt-6-luna")
     assert registry.fetch(:openai, "gpt-6-astra")
+    assert_nil registry.fetch(:openai, "gpt-5")
+    assert_nil registry.fetch(:openai, "gpt-5-mini")
+    assert_nil registry.fetch(:openai, "gpt-5-pro")
+    assert_nil registry.fetch(:gemini, "gemini-2.5-flash")
+    assert_nil registry.fetch(:gemini, "gemini-2.5-pro")
   end
 
   def test_resolver_derives_capabilities_from_registry_when_profile_omits_them
     configuration = RecordingStudioAI::Configuration.new
     configuration.openai_api_key = "test-key"
     configuration.profiles = {
-      medium: [{ provider: :openai, model: "gpt-5" }]
+      medium: [{ provider: :openai, model: "gpt-6.1-terra" }]
     }
 
     candidate = RecordingStudioAI::Resolver.new(configuration: configuration).resolve(
@@ -276,7 +282,7 @@ class ModelsRegistryTest < Minitest::Test
     )
 
     assert_equal :openai, candidate.provider
-    assert_equal "gpt-5", candidate.model
+    assert_equal "gpt-6.1-terra", candidate.model
     assert_includes candidate.capabilities, :streaming
     assert_includes candidate.capabilities, :structured_output
   end

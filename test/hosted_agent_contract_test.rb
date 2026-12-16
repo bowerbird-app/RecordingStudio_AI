@@ -392,24 +392,26 @@ class HostedAgentContractTest < RecordingStudioAI::Test::PersistenceCase
 
   def test_generation_model_is_not_hosted_agent_capable
     error = assert_raises(RecordingStudioAI::Errors::ResolutionError) do
-      create_session(model: "gpt-5", profile: nil)
+      create_session(model: "gpt-6.1-terra", profile: nil)
     end
 
     assert_equal "unsupported_capability", error.category
     assert_equal "unsupported_capability", error.code
   end
 
-  def test_generation_resolution_skips_the_hosted_agent_model
-    candidate = RecordingStudioAI::Resolver.new.resolve(profile: :low, required_capabilities: [:generation])
+  def test_generation_resolution_uses_the_first_generation_model
+    low = RecordingStudioAI::Resolver.new.resolve(profile: :low, required_capabilities: [:generation])
+    high = RecordingStudioAI::Resolver.new.resolve(profile: :high, required_capabilities: [:generation])
 
-    assert_equal "gpt-5-mini", candidate.model
+    assert_equal "gpt-6-luna", low.model
+    assert_equal "gpt-6.2-sol", high.model
   end
 
   def test_unimplemented_providers_raise_unsupported_capability
     gemini = RecordingStudioAI::Providers::Gemini.new(configuration: @configuration)
     error = assert_raises(RecordingStudioAI::Providers::UnsupportedCapabilityError) do
       gemini.create_hosted_agent_session(
-        instructions: nil, model: "gemini-2.5-flash", input: "Hi", idempotency_key: "k"
+        instructions: nil, model: "gemini-3.5-flash-lite", input: "Hi", idempotency_key: "k"
       )
     end
     assert_equal :hosted_agent, error.capability

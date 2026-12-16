@@ -150,6 +150,13 @@ module RecordingStudioAI
         failed_batch_result(e, status: batch.status, provider_batch_id: batch.provider_batch_id)
       end
 
+      # Per-part MediaResolution.level. auto omits the field so Gemini keeps its default.
+      MEDIA_RESOLUTION = {
+        "low" => "MEDIA_RESOLUTION_LOW",
+        "high" => "MEDIA_RESOLUTION_HIGH",
+        "original" => "MEDIA_RESOLUTION_ULTRA_HIGH"
+      }.freeze
+
       private
 
       def normalize_batch_result(job, batch: nil)
@@ -374,12 +381,15 @@ module RecordingStudioAI
 
       def attachment_parts(request)
         request[:attachments].map do |attachment|
-          {
+          part = {
             inline_data: {
               mime_type: attachment[:content_type],
               data: Base64.strict_encode64(attachment[:data])
             }
           }
+          level = MEDIA_RESOLUTION[attachment[:detail]]
+          part[:media_resolution] = { level: level } if level
+          part
         end
       end
 

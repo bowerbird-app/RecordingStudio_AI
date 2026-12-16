@@ -5,6 +5,48 @@ require "socket"
 
 module RecordingStudioAI
   module Providers
+    # A missing or shut-down model is named in the provider code or message.
+    # A bare 404, such as a missing batch, stays an invalid request.
+    module ModelAvailability
+      CODE = /
+        model[_-]not[_-]found|model[_-]not[_-]available|
+        model[_-]deprecated|model[_-]shut[_-]?down
+      /ix
+      MESSAGE = %r{
+        \bmodels?/\S+\s+is\s+not\s+found\b|
+        \bmodels?\b[^\n]{0,160}?
+          (?:does\s+not\s+exist|doesn't\s+exist|do\s+not\s+exist|
+           (?:is|was)\s+not\s+found|
+           (?:is\s+)?no\s+longer\s+available|
+           (?:has\s+been|was)\s+(?:shut\s*down|deprecated|removed)|
+           is\s+not\s+supported\s+for\s+generateContent)
+      }ix
+
+      module_function
+
+      def unavailable?(error)
+        text = error_text(error)
+        CODE.match?(text) || MESSAGE.match?(text)
+      end
+
+      def error_text(error)
+        [field(error, :code), field(error, :provider_message), error.message, body_text(error)].compact.join("\n")
+      end
+
+      def field(error, name)
+        error.public_send(name) if error.respond_to?(name) && error.public_send(name)
+      end
+
+      def body_text(error)
+        return unless error.respond_to?(:body) && error.body.is_a?(Hash)
+
+        nested = error.body["error"] || error.body[:error]
+        return unless nested.is_a?(Hash)
+
+        [nested["message"], nested[:message], nested["code"], nested[:code]].compact.join("\n")
+      end
+    end
+
     module ProviderError
       module_function
 
@@ -25,6 +67,7 @@ module RecordingStudioAI
           code: code_for(category, status),
           message: message_for(category, error),
           retryable: retryable,
+          fallback_eligible: category == "unsupported_model",
           provider: provider.to_s,
           provider_code: provider_code(error, status)
         )
@@ -47,7 +90,10 @@ module RecordingStudioAI
         end
 
         case status
-        when 400, 404, 422 then ["invalid_request", false]
+        when 400, 404, 422
+          return ["unsupported_model", false] if ModelAvailability.unavailable?(error)
+
+          ["invalid_request", false]
         when 401 then ["authentication", false]
         when 403 then ["authorization", false]
         when 429 then ["rate_limit", true]
@@ -82,6 +128,7 @@ module RecordingStudioAI
           "authentication" => "Provider authentication failed.",
           "authorization" => "Provider authorization failed.",
           "invalid_request" => "Provider rejected the request.",
+          "unsupported_model" => "Provider model is not available.",
           "rate_limit" => "Provider rate limit exceeded.",
           "timeout" => "Provider request timed out.",
           "connection" => "Provider connection failed.",

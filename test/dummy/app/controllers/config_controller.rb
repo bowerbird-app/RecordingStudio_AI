@@ -55,9 +55,9 @@ class ConfigController < ApplicationController
       key: "profiles",
       required: "No",
       accepted_values: "Hash of profile keys to ordered { provider:, model: } lists",
-      default: "low: gpt-5-mini, gemini-2.5-flash, gpt-6-luna, gpt-6-astra, jev-latest / " \
-               "medium: gpt-5, gemini-2.5-pro, gpt-6-luna, gpt-6-astra, jev-latest / " \
-               "high: gpt-5-pro, gemini-2.5-pro, gpt-6-luna, gpt-6-astra, jev-latest",
+      default: "low: gpt-6-luna, gemini-3.5-flash-lite, gpt-6-astra, jev-latest / " \
+               "medium: gpt-6.1-terra, gemini-3.8-flash, gpt-6-luna, gpt-6-astra, jev-latest / " \
+               "high: gpt-6.2-sol, gemini-3.1-pro-preview, gpt-6-luna, gpt-6-astra, jev-latest",
       explanation: "Preferred provider and model order per operation. Hosted chat uses the first " \
                    "hosted_agent entry. Resolution matches capabilities, so generate skips astra and " \
                    "decide never picks a generation model."
@@ -481,22 +481,21 @@ class ConfigController < ApplicationController
       config.discovery_enabled = false
       config.profiles = {
         low: [
-          { provider: :openai, model: "gpt-5-mini" },
-          { provider: :gemini, model: "gemini-2.5-flash" },
           { provider: :openai, model: "gpt-6-luna" },
+          { provider: :gemini, model: "gemini-3.5-flash-lite" },
           { provider: :openai, model: "gpt-6-astra" },
           { provider: :typesafe, model: "jev-latest" }
         ],
         medium: [
-          { provider: :openai, model: "gpt-5" },
-          { provider: :gemini, model: "gemini-2.5-pro" },
+          { provider: :openai, model: "gpt-6.1-terra" },
+          { provider: :gemini, model: "gemini-3.8-flash" },
           { provider: :openai, model: "gpt-6-luna" },
           { provider: :openai, model: "gpt-6-astra" },
           { provider: :typesafe, model: "jev-latest" }
         ],
         high: [
-          { provider: :openai, model: "gpt-5-pro" },
-          { provider: :gemini, model: "gemini-2.5-pro" },
+          { provider: :openai, model: "gpt-6.2-sol" },
+          { provider: :gemini, model: "gemini-3.1-pro-preview" },
           { provider: :openai, model: "gpt-6-luna" },
           { provider: :openai, model: "gpt-6-astra" },
           { provider: :typesafe, model: "jev-latest" }
@@ -506,8 +505,8 @@ class ConfigController < ApplicationController
       config.profile_fallbacks = {}
       # Per pinned model only. Profile walks ignore this. Optional params are hop overlays.
       # config.model_fallbacks = {
-      #   [:openai, "gpt-5-mini"] => [
-      #     { provider: :gemini, model: "gemini-2.5-flash", temperature: 1.0 }
+      #   [:openai, "gpt-6.1-terra"] => [
+      #     { provider: :gemini, model: "gemini-3.8-flash", temperature: 1.0 }
       #   ]
       # }
 
@@ -623,7 +622,7 @@ class ConfigController < ApplicationController
     RecordingStudioAI.configure do |config|
       config.profiles[:medium] = [
         { provider: :my_provider, model: "my-default-model" },
-        { provider: :openai, model: "gpt-5" }
+        { provider: :openai, model: "gpt-6.1-terra" }
       ]
     end
 
@@ -658,16 +657,16 @@ class ConfigController < ApplicationController
     #   config/initializers/recording_studio_ai_models.rb   (or any initializer)
     #
     # File naming convention for gem-style catalogs:
-    #   lib/recording_studio_ai/models/openai/gpt-5-mini.rb
-    #   lib/recording_studio_ai/models/gemini/gemini-2-5-pro.rb
+    #   lib/recording_studio_ai/models/openai/gpt-6-1-terra.rb
+    #   lib/recording_studio_ai/models/gemini/gemini-3-8-flash.rb
     #   - the file/key is a lowercase hyphenated slug (dots become hyphens)
     #   - the :model value is the exact provider API model string
 
     RecordingStudioAI.models.register(
       provider: :openai,                 # required: provider key (must match a registered provider)
-      key: "gpt-5",                      # required: stable slug, matches the filename
-      model: "gpt-5",                    # required: exact provider API model string used in profiles
-      display_name: "GPT-5",             # optional: label for admin/playground UI
+      key: "gpt-6-1-terra",              # required: stable slug, matches the filename
+      model: "gpt-6.1-terra",            # required: exact provider API model string used in profiles
+      display_name: "GPT-6.1 Terra",     # optional: label for admin/playground UI
       # override: true,                  # optional: replace an existing registration for this provider/key
 
       # Delivery/response modes the model supports.
@@ -698,8 +697,8 @@ class ConfigController < ApplicationController
     )
 
     # Look models up anywhere (used by the resolver and playground):
-    RecordingStudioAI.models.fetch(:openai, "gpt-5")          # by API model string
-    RecordingStudioAI.models.fetch_by_key(:openai, "gpt-5")   # by slug/key
+    RecordingStudioAI.models.fetch(:openai, "gpt-6.1-terra")          # by API model string
+    RecordingStudioAI.models.fetch_by_key(:openai, "gpt-6-1-terra")   # by slug/key
     RecordingStudioAI.models.for_provider(:openai)            # all models for a provider
     RecordingStudioAI.models.all                              # every registered model
   RUBY
@@ -723,8 +722,8 @@ class ConfigController < ApplicationController
     #     prompt: "...",
     #     temperature: 1,
     #     fallbacks: [
-    #       { provider: :openai, model: "gpt-5-mini" },
-    #       { provider: :gemini, model: "gemini-2.5-flash", temperature: 0.7, max_output_tokens: 2048 }
+    #       { provider: :openai, model: "gpt-6.1-terra" },
+    #       { provider: :gemini, model: "gemini-3.8-flash", temperature: 0.7, max_output_tokens: 2048 }
     #     ],
     #     **attribution
     #   )
@@ -732,22 +731,21 @@ class ConfigController < ApplicationController
       config.default_profile = :medium
       config.profiles = {
         low: [
-          { provider: :openai, model: "gpt-5-mini" },
-          { provider: :gemini, model: "gemini-2.5-flash" },
-          { provider: :openai, model: "gpt-6-luna", reasoning_effort: "medium" },
+          { provider: :openai, model: "gpt-6-luna" },
+          { provider: :gemini, model: "gemini-3.5-flash-lite" },
           { provider: :openai, model: "gpt-6-astra" },
           { provider: :typesafe, model: "jev-latest" }
         ],
         medium: [
-          { provider: :openai, model: "gpt-5" },
-          { provider: :gemini, model: "gemini-2.5-pro" },
+          { provider: :openai, model: "gpt-6.1-terra" },
+          { provider: :gemini, model: "gemini-3.8-flash" },
           { provider: :openai, model: "gpt-6-luna", reasoning_effort: "medium" },
           { provider: :openai, model: "gpt-6-astra" },
           { provider: :typesafe, model: "jev-latest" }
         ],
         high: [
-          { provider: :openai, model: "gpt-5-pro" },
-          { provider: :gemini, model: "gemini-2.5-pro" },
+          { provider: :openai, model: "gpt-6.2-sol" },
+          { provider: :gemini, model: "gemini-3.1-pro-preview" },
           { provider: :openai, model: "gpt-6-luna", reasoning_effort: "medium" },
           { provider: :openai, model: "gpt-6-astra" },
           { provider: :typesafe, model: "jev-latest" }
@@ -760,8 +758,8 @@ class ConfigController < ApplicationController
       # Optional: hops for a pinned provider+model when generate(fallbacks:) is not set.
       # Profile walks ignore this map. Entry params overlay only when the caller omitted them.
       config.model_fallbacks = {
-        [:openai, "gpt-5-mini"] => [
-          { provider: :gemini, model: "gemini-2.5-flash", temperature: 1.0 }
+        [:openai, "gpt-6.1-terra"] => [
+          { provider: :gemini, model: "gemini-3.8-flash", temperature: 1.0 }
         ]
       }
     end
@@ -837,10 +835,10 @@ class ConfigController < ApplicationController
     # Same provider + key. Without override: true, a duplicate registration raises.
     RecordingStudioAI.models.register(
       provider: :openai,
-      key: "gpt-5",
-      model: "gpt-5",
-      override: true, # replace the shipped gpt-5 registration
-      display_name: "GPT-5 (host)",
+      key: "gpt-6-1-terra",
+      model: "gpt-6.1-terra",
+      override: true, # replace the shipped gpt-6.1-terra registration
+      display_name: "GPT-6.1 Terra (host)",
       delivery: { streaming: true, structured_output: true, batch: true, batch_cancellation: true },
       parameters: {
         temperature: { type: :number, min: 0.0, max: 2.0, default: 1.0, step: 0.1 },

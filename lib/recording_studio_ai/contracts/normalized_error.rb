@@ -35,11 +35,13 @@ module RecordingStudioAI
 
       attr_reader :category, :code, :message, :provider, :provider_code
 
-      def initialize(category:, code:, message:, retryable: false, provider: nil, provider_code: nil)
+      def initialize(category:, code:, message:, retryable: false, fallback_eligible: false, provider: nil,
+                     provider_code: nil)
         @category = category.to_s
         @code = code.to_s
         @message = message.to_s
         @retryable = !!retryable
+        @fallback_eligible = !!fallback_eligible
         @provider = provider
         @provider_code = provider_code
 
@@ -50,12 +52,17 @@ module RecordingStudioAI
         @retryable
       end
 
+      def fallback_eligible?
+        @fallback_eligible
+      end
+
       def to_h
         {
           category: category,
           code: code,
           message: message,
           retryable: retryable?,
+          fallback_eligible: fallback_eligible?,
           provider: provider,
           provider_code: provider_code
         }

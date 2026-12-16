@@ -8,7 +8,7 @@ RecordingStudioAI.configure do |config|
 
   config.default_profile = :medium
   # Example prices for the admin screen. No usage_handler, so calls stay free.
-  # Luna and Astra credits are $0.001 of the published price per 1M tokens.
+  # Credits below are $0.001 of the published price per 1M tokens.
   # A kind with no rate prices at 0, and any reported usage still costs at least 1.
   config.credit_prices = {
     "*" => {
@@ -16,29 +16,35 @@ RecordingStudioAI.configure do |config|
     },
     openai: {
       "*" => { input: 150, output: 600 },
-      "gpt-5" => { input: 200, output: 800 },
+      "gpt-6.1-terra" => { input: 1_000, output: 5_000 },
+      "gpt-6.2-sol" => { input: 2_000, output: 10_000 },
       "gpt-6-luna" => { input: 100, cached_input: 10, output: 500, cache_write: 125 },
       "gpt-6-astra" => { input: 10_000, cached_input: 1_000, output: 50_000, cache_write: 12_500 }
+    },
+    gemini: {
+      "gemini-3.5-flash-lite" => { input: 300, output: 2_500 },
+      # Current rate through 31 Dec 2026. $1.50 / $7.50 from 1 Jan 2027 is 1_500 / 7_500.
+      "gemini-3.8-flash" => { input: 750, output: 3_750 },
+      "gemini-3.1-pro-preview" => { input: 2_000, output: 12_000 }
     }
   }
   config.profiles = {
     low: [
-      { provider: :openai, model: "gpt-5-mini" },
-      { provider: :gemini, model: "gemini-2.5-flash" },
       { provider: :openai, model: "gpt-6-luna" },
+      { provider: :gemini, model: "gemini-3.5-flash-lite" },
       { provider: :openai, model: "gpt-6-astra" },
       { provider: :typesafe, model: "jev-latest" }
     ],
     medium: [
-      { provider: :openai, model: "gpt-5" },
-      { provider: :gemini, model: "gemini-2.5-pro" },
+      { provider: :openai, model: "gpt-6.1-terra" },
+      { provider: :gemini, model: "gemini-3.8-flash" },
       { provider: :openai, model: "gpt-6-luna" },
       { provider: :openai, model: "gpt-6-astra" },
       { provider: :typesafe, model: "jev-latest" }
     ],
     high: [
-      { provider: :openai, model: "gpt-5-pro" },
-      { provider: :gemini, model: "gemini-2.5-pro" },
+      { provider: :openai, model: "gpt-6.2-sol" },
+      { provider: :gemini, model: "gemini-3.1-pro-preview" },
       { provider: :openai, model: "gpt-6-luna" },
       { provider: :openai, model: "gpt-6-astra" },
       { provider: :typesafe, model: "jev-latest" }

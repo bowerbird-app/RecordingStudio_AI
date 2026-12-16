@@ -8,7 +8,9 @@ module AdminScreens
   module RecordingStudioAIWidgets
     extend self
 
-    EXPENSIVE_MODEL_MATCHER = /(gpt-5|o1|claude-opus|gemini-2\.5-pro)/i unless const_defined?(:EXPENSIVE_MODEL_MATCHER)
+    unless const_defined?(:EXPENSIVE_MODEL_MATCHER)
+      EXPENSIVE_MODEL_MATCHER = /(gpt-6\.2-sol|gpt-6-astra|o1|claude-opus|gemini-3\.1-pro)/i
+    end
     WarningRow = Data.define(:text) unless const_defined?(:WarningRow)
     unless const_defined?(:ToolRow)
       ToolRow = Data.define(:key, :version, :name, :description, :cost_class, :safety, :calls_series, :success_rate,

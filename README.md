@@ -200,11 +200,15 @@ end
 
 Profile candidate order expresses preference. Resolution selects the first
 candidate that has a configured provider and supports every requested
-capability. Each default tier lists generation candidates, then `gpt-6-luna`,
-then `gpt-6-astra`, then the decision candidate
-`{ provider: :typesafe, model: "jev-latest" }`. Hosted chat uses that order:
-luna is the default, and moving astra above luna selects astra. `generate`
-skips astra and Jev. `decide` skips OpenAI and Gemini. Model names remain in
+capability. `low` starts with `gpt-6-luna`, then `gemini-3.5-flash-lite`, then
+`gpt-6-astra`, then the decision candidate
+`{ provider: :typesafe, model: "jev-latest" }`. `medium` starts with
+`gpt-6.1-terra` and `gemini-3.8-flash`. `high` starts with `gpt-6.2-sol` and
+`gemini-3.1-pro-preview`. Medium and high then list `gpt-6-luna` and
+`gpt-6-astra`. Hosted chat uses the first `hosted_agent` entry whose provider
+is configured. Luna is that default, and moving astra above luna selects astra.
+`generate` skips astra and Jev. On `low`, luna is also the first generation
+candidate. `decide` skips OpenAI and Gemini. Model names remain in
 configuration rather than application logic. An optional `reasoning_effort` on
 an entry is checked at boot against that model's allowed values. Generation
 uses it when the caller did not pass one. Hosted chat sends the entry's effort,
@@ -252,8 +256,16 @@ RecordingStudioAI.configure do |config|
       decision: 2
     },
     openai: {
+      "gpt-6.1-terra" => { input: 1_000, output: 5_000 },
+      "gpt-6.2-sol" => { input: 2_000, output: 10_000 },
       "gpt-6-luna" => { input: 100, cached_input: 10, output: 500, cache_write: 125 },
       "gpt-6-astra" => { input: 10_000, cached_input: 1_000, output: 50_000, cache_write: 12_500 }
+    },
+    gemini: {
+      "gemini-3.5-flash-lite" => { input: 300, output: 2_500 },
+      # $0.75 / $3.75 through 31 Dec 2026. $1.50 / $7.50 from 1 Jan 2027 is 1_500 / 7_500.
+      "gemini-3.8-flash" => { input: 750, output: 3_750 },
+      "gemini-3.1-pro-preview" => { input: 2_000, output: 12_000 }
     }
   }
 
@@ -480,8 +492,8 @@ RecordingStudioAI.generate(
   prompt: "Summarize this page.",
   temperature: 1,
   fallbacks: [
-    { provider: :openai, model: "gpt-5-mini" },
-    { provider: :gemini, model: "gemini-2.5-flash" }
+    { provider: :openai, model: "gpt-6.1-terra" },
+    { provider: :gemini, model: "gemini-3.8-flash" }
   ],
   root_recording: root_recording,
   initiator: current_user
@@ -505,10 +517,11 @@ can implement the same methods on `Providers::Base`.
 
 Only models registered with the `hosted_agent` operation resolve. A name that is
 not in the registry raises a configuration error (`missing_model`). A registered
-generation model such as `gpt-5` raises `unsupported_capability`. The default
-profiles list `gpt-6-luna` and then `gpt-6-astra`. Hosted chat takes the first
-of those whose provider is configured. `generate` can use luna as a later
-generation candidate. It skips astra. `decide` skips both. Luna sends
+generation model such as `gpt-6.1-terra` raises `unsupported_capability`. The default
+profiles list `gpt-6-luna` and then `gpt-6-astra` for hosted chat. On `low`, luna
+is the first entry. Hosted chat takes the first
+of those whose provider is configured. `generate` can use luna. It skips astra.
+`decide` skips both. Luna sends
 `reasoning.effort` `medium` unless the profile entry sets another allowed
 value (`none`, `low`, `medium`, `high`, `xhigh`, `max`). Astra sends no effort
 unless the entry sets `low`, `medium`, `high`, `xhigh`, or `max`.
@@ -884,9 +897,15 @@ JSON response configuration. Returned JSON is parsed and validated locally;
 invalid output returns a normalized `schema_validation` failure.
 
 Attachments are request-scoped hashes containing `type` (`:image` or `:file`),
-`content_type`, binary `data`, and an optional `filename`. Validation enforces
+`content_type`, binary `data`, an optional `filename`, and an optional `detail`.
+`detail` is `low`, `high`, `original`, or `auto`. Omit it to leave the provider
+default. OpenAI sends it as `detail` on `input_image` and `input_file`. A PDF or
+other file does not accept `original`, so that value is sent as `high`. Gemini
+sends `low`, `high`, and `original` as per-part `mediaResolution.level`
+(`MEDIA_RESOLUTION_LOW`, `MEDIA_RESOLUTION_HIGH`, and `MEDIA_RESOLUTION_ULTRA_HIGH`).
+`auto` sends no Gemini resolution field. Validation enforces
 configured count, individual/combined size, MIME allowlisting, image signatures,
-and filename extensions. Only count, byte total, and content types are persisted.
+filename extensions, and the detail values. Only count, byte total, and content types are persisted.
 
 Use `provider_native_tools: [:web_search]` to request provider-native search.
 This requires `recording_studio_ai.use_provider_native_tool` authorization.
@@ -1113,8 +1132,8 @@ Models and tools still use `override: true` without an `overridable:` policy:
 ```ruby
 RecordingStudioAI.models.register(
   provider: :openai,
-  key: "gpt-5",
-  model: "gpt-5",
+  key: "gpt-6-1-terra",
+  model: "gpt-6.1-terra",
   override: true,
   # ...
 )

@@ -60,9 +60,9 @@ begin
 
   seed_roots = [root_recording, accessible_root_recording, private_root_recording]
   providers = {
-    "openai" => %w[gpt-4o gpt-4.1-mini gpt-5-mini],
+    "openai" => %w[gpt-4o gpt-4.1-mini gpt-6.1-terra],
     "anthropic" => %w[claude-3-5-sonnet claude-opus-4],
-    "google" => %w[gemini-2.0-flash gemini-2.5-pro]
+    "google" => %w[gemini-2.0-flash gemini-3.8-flash]
   }
   registered_tools = RecordingStudioAI.tools.all
   raise "Register dummy custom tools before seeding invocations" if registered_tools.empty?
@@ -376,7 +376,7 @@ begin
         started_at: started_at,
         status: "failed",
         provider: "openai",
-        model: index < 12 ? "gpt-5-mini" : "gpt-4o",
+        model: index < 12 ? "gpt-6.1-terra" : "gpt-4o",
         latency_ms: 900 + (index * 40),
         total_tokens: 1_200 + (index * 55),
         prompt_definition: registered_prompts.fetch((index + 1) % registered_prompts.length)
@@ -394,7 +394,7 @@ begin
         started_at: warning_seed_now - index.minutes,
         status: "failed",
         provider: "openai",
-        model: "gpt-5-mini",
+        model: "gpt-6.1-terra",
         latency_ms: 1_200 + (index * 100),
         total_tokens: 1_500 + (index * 100),
         prompt_definition: registered_prompts.fetch((index + 2) % registered_prompts.length)

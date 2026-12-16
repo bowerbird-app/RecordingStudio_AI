@@ -159,6 +159,23 @@ class PhaseEightResilienceAccountingTest < RecordingStudioAI::Test::PersistenceC
     assert_empty low_provider.calls
   end
 
+  def test_unavailable_model_moves_to_the_next_candidate_without_a_retry
+    first_provider = QueueProvider.new(
+      failed_result("unsupported_model", retryable: false, fallback_eligible: true)
+    )
+    second_provider = QueueProvider.new(success_result("next model"))
+    configure_candidates(first: first_provider, second: second_provider, profile: :medium)
+
+    response = generate
+
+    assert response.success?
+    assert_equal %w[primary fallback], response.attempts.map(&:kind)
+    assert_equal 1, first_provider.calls.length
+    assert_equal 1, second_provider.calls.length
+    assert_equal 0, response.run.retry_count
+    assert_equal 1, response.run.fallback_count
+  end
+
   def test_non_retryable_failure_stops_without_retry_or_fallback
     first_provider = QueueProvider.new(failed_result("invalid_request", retryable: false))
     second_provider = QueueProvider.new(success_result("must not run"))
@@ -299,7 +316,7 @@ class PhaseEightResilienceAccountingTest < RecordingStudioAI::Test::PersistenceC
     )
   end
 
-  def failed_result(category, retryable: true, usage: nil, cost: nil)
+  def failed_result(category, retryable: true, fallback_eligible: false, usage: nil, cost: nil)
     RecordingStudioAI::Providers::Result.new(
       usage: usage,
       cost: cost,
@@ -308,6 +325,7 @@ class PhaseEightResilienceAccountingTest < RecordingStudioAI::Test::PersistenceC
         code: category,
         message: "Provider failed.",
         retryable: retryable,
+        fallback_eligible: fallback_eligible,
         provider: "first"
       )
     )

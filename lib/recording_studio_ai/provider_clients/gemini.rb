@@ -212,7 +212,11 @@ module RecordingStudioAI
       def normalize_part(part)
         if part.key?(:inline_data)
           data = part.fetch(:inline_data)
-          { inlineData: { mimeType: data.fetch(:mime_type), data: data.fetch(:data) } }
+          normalized = { inlineData: { mimeType: data.fetch(:mime_type), data: data.fetch(:data) } }
+          resolution = part[:media_resolution]
+          level = resolution[:level] if resolution.is_a?(Hash)
+          normalized[:mediaResolution] = { level: level } if level
+          normalized
         elsif part.key?(:function_call)
           call = part.fetch(:function_call)
           { functionCall: { name: call.fetch(:name), args: call.fetch(:args) } }

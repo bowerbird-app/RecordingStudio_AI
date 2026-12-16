@@ -157,25 +157,27 @@ module RecordingStudioAI
       # Example: ->(root_recording:, **) { SystemActor.instance }
       @webhook_batch_initiator = nil
       # Hosted chat walks each tier in order and uses the first hosted_agent
-      # model. Luna is that default. Astra stays available after it.
+      # model. Luna is that default. On low it is also the first generation
+      # candidate, so astra is listed after the Gemini hop. Medium and high
+      # list luna again with the hosted entries. Astra stays available after it.
       # Luna's hosted reasoning effort defaults to medium on the model spec.
       # Astra sends no effort unless the entry sets reasoning_effort.
       @profiles = {
         low: [
-          { provider: :openai, model: "gpt-5-mini" },
-          { provider: :gemini, model: "gemini-2.5-flash" },
-          *hosted_chat_entries,
+          { provider: :openai, model: "gpt-6-luna" },
+          { provider: :gemini, model: "gemini-3.5-flash-lite" },
+          { provider: :openai, model: "gpt-6-astra" },
           { provider: :typesafe, model: "jev-latest" }
         ],
         medium: [
-          { provider: :openai, model: "gpt-5" },
-          { provider: :gemini, model: "gemini-2.5-pro" },
+          { provider: :openai, model: "gpt-6.1-terra" },
+          { provider: :gemini, model: "gemini-3.8-flash" },
           *hosted_chat_entries,
           { provider: :typesafe, model: "jev-latest" }
         ],
         high: [
-          { provider: :openai, model: "gpt-5-pro" },
-          { provider: :gemini, model: "gemini-2.5-pro" },
+          { provider: :openai, model: "gpt-6.2-sol" },
+          { provider: :gemini, model: "gemini-3.1-pro-preview" },
           *hosted_chat_entries,
           { provider: :typesafe, model: "jev-latest" }
         ]

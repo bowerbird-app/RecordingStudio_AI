@@ -15,20 +15,20 @@ class GenerationParametersTest < RecordingStudioAI::Test::IsolatedCase
       initiator: @initiator,
       prompt: "hello",
       provider: :openai,
-      model: "gpt-5-mini",
+      model: "gpt-6.1-terra",
       stream: true,
       temperature: 0.2,
       verbosity: "low",
       max_output_tokens: 128,
-      reasoning_effort: "minimal"
+      reasoning_effort: "low"
     )
 
     assert_equal true, request[:stream]
-    assert_equal "gpt-5-mini", request[:model]
+    assert_equal "gpt-6.1-terra", request[:model]
     assert_in_delta 0.2, request[:temperature]
     assert_equal "low", request[:verbosity]
     assert_equal 128, request[:max_output_tokens]
-    assert_equal "minimal", request[:reasoning_effort]
+    assert_equal "low", request[:reasoning_effort]
   end
 
   def test_rejects_unsupported_parameter_for_registered_model
@@ -38,7 +38,7 @@ class GenerationParametersTest < RecordingStudioAI::Test::IsolatedCase
         initiator: @initiator,
         prompt: "hello",
         provider: :gemini,
-        model: "gemini-2.5-flash",
+        model: "gemini-3.5-flash-lite",
         verbosity: "high"
       )
     end
@@ -69,24 +69,24 @@ class GenerationParametersTest < RecordingStudioAI::Test::IsolatedCase
       end.new
     }
     configuration.profiles[:medium] = [
-      { provider: :openai, model: "gpt-5-mini" },
-      { provider: :gemini, model: "gemini-2.5-flash" }
+      { provider: :openai, model: "gpt-6.1-terra" },
+      { provider: :gemini, model: "gemini-3.5-flash-lite" }
     ]
     resolver = RecordingStudioAI::Resolver.new(configuration: configuration)
 
     candidate = resolver.resolve(
       profile: :medium,
       required_capabilities: [:generation],
-      model: "gemini-2.5-flash"
+      model: "gemini-3.5-flash-lite"
     )
 
     assert_equal :gemini, candidate.provider
-    assert_equal "gemini-2.5-flash", candidate.model
+    assert_equal "gemini-3.5-flash-lite", candidate.model
   end
 
   def test_adapt_for_model_keeps_supported_overrides_and_omits_unsupported
-    gpt = RecordingStudioAI.models.fetch(:openai, "gpt-5-mini")
-    flash = RecordingStudioAI.models.fetch(:gemini, "gemini-2.5-flash")
+    gpt = RecordingStudioAI.models.fetch(:openai, "gpt-6.1-terra")
+    flash = RecordingStudioAI.models.fetch(:gemini, "gemini-3.5-flash-lite")
     overrides = { temperature: 0.3, verbosity: "high", max_output_tokens: 128 }
 
     adapted_gpt = RecordingStudioAI::Models::ParameterValidation.adapt_for_model(gpt, overrides)
@@ -102,7 +102,7 @@ class GenerationParametersTest < RecordingStudioAI::Test::IsolatedCase
   end
 
   def test_adapt_for_model_clamps_numeric_overrides_to_the_candidate_range
-    flash = RecordingStudioAI.models.fetch(:gemini, "gemini-2.5-flash")
+    flash = RecordingStudioAI.models.fetch(:gemini, "gemini-3.5-flash-lite")
     adapted = RecordingStudioAI::Models::ParameterValidation.adapt_for_model(
       flash,
       temperature: 2.5,
@@ -114,7 +114,7 @@ class GenerationParametersTest < RecordingStudioAI::Test::IsolatedCase
   end
 
   def test_adapt_for_model_omits_enum_values_the_candidate_does_not_allow
-    gpt = RecordingStudioAI.models.fetch(:openai, "gpt-5-mini")
+    gpt = RecordingStudioAI.models.fetch(:openai, "gpt-6.1-terra")
     adapted = RecordingStudioAI::Models::ParameterValidation.adapt_for_model(
       gpt,
       reasoning_effort: "ludicrous"
@@ -124,7 +124,7 @@ class GenerationParametersTest < RecordingStudioAI::Test::IsolatedCase
   end
 
   def test_normalize_still_raises_for_unsupported_parameter_on_pinned_model
-    flash = RecordingStudioAI.models.fetch(:gemini, "gemini-2.5-flash")
+    flash = RecordingStudioAI.models.fetch(:gemini, "gemini-3.5-flash-lite")
 
     error = assert_raises(RecordingStudioAI::Errors::ContractValidationError) do
       RecordingStudioAI::Models::ParameterValidation.normalize!(flash, verbosity: "high")
@@ -139,15 +139,15 @@ class GenerationParametersTest < RecordingStudioAI::Test::IsolatedCase
       initiator: @initiator,
       prompt: "hello",
       fallbacks: [
-        { provider: :openai, model: "gpt-5-mini" },
-        { provider: :gemini, model: "gemini-2.5-flash" }
+        { provider: :openai, model: "gpt-6.1-terra" },
+        { provider: :gemini, model: "gemini-3.5-flash-lite" }
       ],
       temperature: 1.0
     )
 
     assert_equal [
-      { provider: :openai, model: "gpt-5-mini" },
-      { provider: :gemini, model: "gemini-2.5-flash" }
+      { provider: :openai, model: "gpt-6.1-terra" },
+      { provider: :gemini, model: "gemini-3.5-flash-lite" }
     ], request[:fallbacks]
     assert_in_delta 1.0, request[:temperature]
   end
@@ -158,8 +158,8 @@ class GenerationParametersTest < RecordingStudioAI::Test::IsolatedCase
         root_recording: @root_recording,
         initiator: @initiator,
         prompt: "hello",
-        model: "gpt-5-mini",
-        fallbacks: [{ provider: :openai, model: "gpt-5-mini" }]
+        model: "gpt-6.1-terra",
+        fallbacks: [{ provider: :openai, model: "gpt-6.1-terra" }]
       )
     end
 
@@ -226,11 +226,11 @@ class GenerationParameterProfileFallbackTest < RecordingStudioAI::Test::Persiste
 
     assert_in_delta 1.0, first.calls.first[:request][:temperature]
     assert_equal "high", first.calls.first[:request][:verbosity]
-    assert_equal "gpt-5-mini", first.calls.first[:candidate].model
+    assert_equal "gpt-6.1-terra", first.calls.first[:candidate].model
 
     assert_in_delta 1.0, second.calls.first[:request][:temperature]
     assert_nil second.calls.first[:request][:verbosity]
-    assert_equal "gemini-2.5-flash", second.calls.first[:candidate].model
+    assert_equal "gemini-3.5-flash-lite", second.calls.first[:candidate].model
   end
 
   def test_profile_fallback_does_not_invent_temperature_when_caller_omitted_it
@@ -274,8 +274,8 @@ class GenerationParameterProfileFallbackTest < RecordingStudioAI::Test::Persiste
     configuration = RecordingStudioAI.configuration
     configuration.providers = { openai: first, gemini: second }
     configuration.profiles[:low] = [
-      { provider: :gemini, model: "gemini-2.5-flash" },
-      { provider: :openai, model: "gpt-5-mini" }
+      { provider: :gemini, model: "gemini-3.5-flash-lite" },
+      { provider: :openai, model: "gpt-6.1-terra" }
     ]
 
     response = RecordingStudioAI.generate(
@@ -286,14 +286,14 @@ class GenerationParameterProfileFallbackTest < RecordingStudioAI::Test::Persiste
       temperature: 1.0,
       verbosity: "high",
       fallbacks: [
-        { provider: :openai, model: "gpt-5-mini" },
-        { provider: :gemini, model: "gemini-2.5-flash" }
+        { provider: :openai, model: "gpt-6.1-terra" },
+        { provider: :gemini, model: "gemini-3.5-flash-lite" }
       ]
     )
 
     assert response.success?
-    assert_equal "gpt-5-mini", first.calls.first[:candidate].model
-    assert_equal "gemini-2.5-flash", second.calls.first[:candidate].model
+    assert_equal "gpt-6.1-terra", first.calls.first[:candidate].model
+    assert_equal "gemini-3.5-flash-lite", second.calls.first[:candidate].model
     assert_in_delta 1.0, first.calls.first[:request][:temperature]
     assert_equal "high", first.calls.first[:request][:verbosity]
     assert_in_delta 1.0, second.calls.first[:request][:temperature]
@@ -309,10 +309,10 @@ class GenerationParameterProfileFallbackTest < RecordingStudioAI::Test::Persiste
     configuration.providers = { openai: first, gemini: second, other: ignored }
     configuration.allowed_provider_overrides = %i[openai gemini other]
     configuration.profiles[:low] = [
-      { provider: :openai, model: "gpt-5-mini" }
+      { provider: :openai, model: "gpt-6.1-terra" }
     ]
     configuration.model_fallbacks = {
-      [:openai, "gpt-5-mini"] => [{ provider: :other, model: "gpt-5" }]
+      [:openai, "gpt-6.1-terra"] => [{ provider: :other, model: "gpt-5" }]
     }
     configuration.validate!
 
@@ -322,13 +322,13 @@ class GenerationParameterProfileFallbackTest < RecordingStudioAI::Test::Persiste
       root_recording: @root_recording,
       initiator: @initiator,
       fallbacks: [
-        { provider: :openai, model: "gpt-5-mini" },
-        { provider: :gemini, model: "gemini-2.5-flash" }
+        { provider: :openai, model: "gpt-6.1-terra" },
+        { provider: :gemini, model: "gemini-3.5-flash-lite" }
       ]
     )
 
     assert response.success?
-    assert_equal "gemini-2.5-flash", second.calls.first[:candidate].model
+    assert_equal "gemini-3.5-flash-lite", second.calls.first[:candidate].model
     assert_empty ignored.calls
   end
 
@@ -339,12 +339,12 @@ class GenerationParameterProfileFallbackTest < RecordingStudioAI::Test::Persiste
     configuration.providers = { openai: first, gemini: second }
     configuration.allowed_provider_overrides = %i[openai gemini]
     configuration.profiles[:low] = [
-      { provider: :openai, model: "gpt-5-mini" },
-      { provider: :gemini, model: "gemini-2.5-flash" }
+      { provider: :openai, model: "gpt-6.1-terra" },
+      { provider: :gemini, model: "gemini-3.5-flash-lite" }
     ]
     configuration.model_fallbacks = {
-      [:openai, "gpt-5-mini"] => [
-        { provider: :gemini, model: "gemini-2.5-flash", temperature: 0.4 }
+      [:openai, "gpt-6.1-terra"] => [
+        { provider: :gemini, model: "gemini-3.5-flash-lite", temperature: 0.4 }
       ]
     }
     configuration.validate!
@@ -353,7 +353,7 @@ class GenerationParameterProfileFallbackTest < RecordingStudioAI::Test::Persiste
       prompt: "hello",
       profile: :low,
       provider: :openai,
-      model: "gpt-5-mini",
+      model: "gpt-6.1-terra",
       root_recording: @root_recording,
       initiator: @initiator
     )
@@ -373,11 +373,11 @@ class GenerationParameterProfileFallbackTest < RecordingStudioAI::Test::Persiste
     configuration.providers = { openai: first, gemini: second }
     configuration.allowed_provider_overrides = %i[openai gemini]
     configuration.profiles[:low] = [
-      { provider: :openai, model: "gpt-5-mini" }
+      { provider: :openai, model: "gpt-6.1-terra" }
     ]
     configuration.model_fallbacks = {
-      [:openai, "gpt-5-mini"] => [
-        { provider: :gemini, model: "gemini-2.5-flash", temperature: 0.4 }
+      [:openai, "gpt-6.1-terra"] => [
+        { provider: :gemini, model: "gemini-3.5-flash-lite", temperature: 0.4 }
       ]
     }
     configuration.validate!
@@ -386,7 +386,7 @@ class GenerationParameterProfileFallbackTest < RecordingStudioAI::Test::Persiste
       prompt: "hello",
       profile: :low,
       provider: :openai,
-      model: "gpt-5-mini",
+      model: "gpt-6.1-terra",
       temperature: 1.5,
       root_recording: @root_recording,
       initiator: @initiator
@@ -404,11 +404,11 @@ class GenerationParameterProfileFallbackTest < RecordingStudioAI::Test::Persiste
     configuration = RecordingStudioAI.configuration
     configuration.providers = { openai: first, gemini: second, other: ignored }
     configuration.profiles[:low] = [
-      { provider: :openai, model: "gpt-5-mini" },
-      { provider: :gemini, model: "gemini-2.5-flash" }
+      { provider: :openai, model: "gpt-6.1-terra" },
+      { provider: :gemini, model: "gemini-3.5-flash-lite" }
     ]
     configuration.model_fallbacks = {
-      [:openai, "gpt-5-mini"] => [{ provider: :other, model: "gpt-5" }]
+      [:openai, "gpt-6.1-terra"] => [{ provider: :other, model: "gpt-5" }]
     }
     configuration.validate!
 
@@ -422,7 +422,7 @@ class GenerationParameterProfileFallbackTest < RecordingStudioAI::Test::Persiste
     )
 
     assert response.success?
-    assert_equal "gemini-2.5-flash", second.calls.first[:candidate].model
+    assert_equal "gemini-3.5-flash-lite", second.calls.first[:candidate].model
     assert_in_delta 2.0, second.calls.first[:request][:temperature]
     assert_nil second.calls.first[:request][:verbosity]
     assert_empty ignored.calls
@@ -455,7 +455,7 @@ class GenerationParameterProfileFallbackTest < RecordingStudioAI::Test::Persiste
     configuration = RecordingStudioAI.configuration
     configuration.providers = { openai: provider }
     configuration.profiles[:low] = [
-      { provider: :openai, model: "gpt-5-mini" },
+      { provider: :openai, model: "gpt-6.1-terra" },
       { provider: :openai, model: "gpt-6-luna", reasoning_effort: "max" }
     ]
 
@@ -463,7 +463,7 @@ class GenerationParameterProfileFallbackTest < RecordingStudioAI::Test::Persiste
       prompt: "hello", profile: :low, root_recording: @root_recording, initiator: @initiator
     )
 
-    assert_equal "gpt-5-mini", provider.calls.first[:candidate].model
+    assert_equal "gpt-6.1-terra", provider.calls.first[:candidate].model
     assert_nil provider.calls.first[:request][:reasoning_effort]
   end
 
@@ -473,8 +473,8 @@ class GenerationParameterProfileFallbackTest < RecordingStudioAI::Test::Persiste
     configuration = RecordingStudioAI.configuration
     configuration.providers = { openai: first, gemini: second }
     configuration.profiles[:low] = [
-      { provider: :openai, model: "gpt-5-mini" },
-      { provider: :gemini, model: "gemini-2.5-flash" }
+      { provider: :openai, model: "gpt-6.1-terra" },
+      { provider: :gemini, model: "gemini-3.5-flash-lite" }
     ]
   end
 

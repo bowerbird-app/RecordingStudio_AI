@@ -33,22 +33,21 @@ RecordingStudioAI.configure do |config|
   # sets one (`none` is not allowed for Astra).
   config.profiles = {
     low: [
-      { provider: :openai, model: "gpt-5-mini" },
-      { provider: :gemini, model: "gemini-2.5-flash" },
       { provider: :openai, model: "gpt-6-luna" },
+      { provider: :gemini, model: "gemini-3.5-flash-lite" },
       { provider: :openai, model: "gpt-6-astra" },
       { provider: :typesafe, model: "jev-latest" }
     ],
     medium: [
-      { provider: :openai, model: "gpt-5" },
-      { provider: :gemini, model: "gemini-2.5-pro" },
+      { provider: :openai, model: "gpt-6.1-terra" },
+      { provider: :gemini, model: "gemini-3.8-flash" },
       { provider: :openai, model: "gpt-6-luna" },
       { provider: :openai, model: "gpt-6-astra" },
       { provider: :typesafe, model: "jev-latest" }
     ],
     high: [
-      { provider: :openai, model: "gpt-5-pro" },
-      { provider: :gemini, model: "gemini-2.5-pro" },
+      { provider: :openai, model: "gpt-6.2-sol" },
+      { provider: :gemini, model: "gemini-3.1-pro-preview" },
       { provider: :openai, model: "gpt-6-luna" },
       { provider: :openai, model: "gpt-6-astra" },
       { provider: :typesafe, model: "jev-latest" }
@@ -138,8 +137,8 @@ RecordingStudioAI.configure do |config|
   # Keys: [provider, model] or "provider/model". Entries may include param overlays.
   # Example:
   # config.model_fallbacks = {
-  #   [:openai, "gpt-5-mini"] => [
-  #     { provider: :gemini, model: "gemini-2.5-flash", temperature: 1.0 }
+  #   [:openai, "gpt-6.1-terra"] => [
+  #     { provider: :gemini, model: "gemini-3.8-flash", temperature: 1.0 }
   #   ]
   # }
   config.model_fallbacks = {}
