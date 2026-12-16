@@ -5,6 +5,10 @@ Versioning and Keep a Changelog.
 
 ## [Unreleased]
 
+### Security
+- Development Ruby is 3.3.14, which includes the November 2026 regexp and string fixes.
+- Patched gems: `rack` 3.2.9, `puma` 8.2.0, `websocket-driver` 0.9.2, and `websocket-extensions` 0.3.0 in both lockfiles. The dummy app also uses `image_processing` 2.3.1 (with `ruby-vips` 2.3.0), `net-ssh` 7.3.10, and `brakeman` 8.1.1. Development `sqlite3` is 2.10.2.
+
 ## [0.26.0] - 2026-11-19
 
 ### Changed
