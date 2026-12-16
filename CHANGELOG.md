@@ -29,6 +29,10 @@ Versioning and Keep a Changelog.
 - Replace any profile, fallback, or credit entry that names `gpt-5`, `gpt-5-mini`, `gpt-5-pro`, `gemini-2.5-flash`, or `gemini-2.5-pro`.
 - On 1 Jan 2027, change the `gemini-3.8-flash` credit rates from 750/3,750 to 1,500/7,500 if 1 credit is still $0.001.
 
+### Security
+- Development Ruby is 3.3.14, which includes the November 2026 regexp and string fixes.
+- Patched gems: `rack` 3.2.9, `puma` 8.2.0, `websocket-driver` 0.9.2, and `websocket-extensions` 0.3.0 in both lockfiles. The dummy app also uses `image_processing` 2.3.1 (with `ruby-vips` 2.3.0), `net-ssh` 7.3.10, and `brakeman` 8.1.1. Development `sqlite3` is 2.10.2.
+
 ## [0.26.0] - 2026-11-19
 
 ### Changed
