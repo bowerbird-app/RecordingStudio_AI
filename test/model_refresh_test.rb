@@ -19,7 +19,8 @@ class ModelRefreshTest < Minitest::Test
       status: 404,
       code: "NOT_FOUND",
       message: "Gemini request failed",
-      provider_message: "models/gemini-2.5-pro is not found for API version v1beta, or is not supported for generateContent."
+      provider_message: "models/gemini-2.5-pro is not found for API version v1beta, " \
+                        "or is not supported for generateContent."
     )
     body_only = normalize_provider_error(
       status: 404,

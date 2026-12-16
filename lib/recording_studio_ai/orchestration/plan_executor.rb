@@ -56,6 +56,7 @@ module RecordingStudioAI
           if custom_tool_rounds?(result, operation) && result.tool_calls.any?
             return @custom_tools.execute_rounds(run, request, planned, executions, operation: operation)
           end
+
           if stop_retries?(result)
             return nil if fallback_to_next_candidate?(result)
 

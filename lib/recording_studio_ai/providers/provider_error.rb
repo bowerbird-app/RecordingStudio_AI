@@ -5,6 +5,48 @@ require "socket"
 
 module RecordingStudioAI
   module Providers
+    # A missing or shut-down model is named in the provider code or message.
+    # A bare 404, such as a missing batch, stays an invalid request.
+    module ModelAvailability
+      CODE = /
+        model[_-]not[_-]found|model[_-]not[_-]available|
+        model[_-]deprecated|model[_-]shut[_-]?down
+      /ix
+      MESSAGE = %r{
+        \bmodels?/\S+\s+is\s+not\s+found\b|
+        \bmodels?\b[^\n]{0,160}?
+          (?:does\s+not\s+exist|doesn't\s+exist|do\s+not\s+exist|
+           (?:is|was)\s+not\s+found|
+           (?:is\s+)?no\s+longer\s+available|
+           (?:has\s+been|was)\s+(?:shut\s*down|deprecated|removed)|
+           is\s+not\s+supported\s+for\s+generateContent)
+      }ix
+
+      module_function
+
+      def unavailable?(error)
+        text = error_text(error)
+        CODE.match?(text) || MESSAGE.match?(text)
+      end
+
+      def error_text(error)
+        [field(error, :code), field(error, :provider_message), error.message, body_text(error)].compact.join("\n")
+      end
+
+      def field(error, name)
+        error.public_send(name) if error.respond_to?(name) && error.public_send(name)
+      end
+
+      def body_text(error)
+        return unless error.respond_to?(:body) && error.body.is_a?(Hash)
+
+        nested = error.body["error"] || error.body[:error]
+        return unless nested.is_a?(Hash)
+
+        [nested["message"], nested[:message], nested["code"], nested[:code]].compact.join("\n")
+      end
+    end
+
     module ProviderError
       module_function
 
@@ -49,7 +91,7 @@ module RecordingStudioAI
 
         case status
         when 400, 404, 422
-          return ["unsupported_model", false] if model_unavailable?(error)
+          return ["unsupported_model", false] if ModelAvailability.unavailable?(error)
 
           ["invalid_request", false]
         when 401 then ["authentication", false]
@@ -67,39 +109,6 @@ module RecordingStudioAI
       def provider_code(error, status)
         value = error.code if error.respond_to?(:code)
         (value || status)&.to_s
-      end
-
-      # A missing or shut-down model is named in the provider code or message.
-      # A bare 404, such as a missing batch, stays an invalid request.
-      MODEL_UNAVAILABLE_CODE = /model[_-]not[_-]found|model[_-]not[_-]available|model[_-]deprecated|model[_-]shut[_-]?down/i
-      MODEL_UNAVAILABLE_MESSAGE = /
-        \bmodels?\/\S+\s+is\s+not\s+found\b |
-        \bmodels?\b[^\n]{0,160}?
-          (?:does\s+not\s+exist|doesn't\s+exist|do\s+not\s+exist|
-             (?:is|was)\s+not\s+found|
-             (?:is\s+)?no\s+longer\s+available|
-             (?:has\s+been|was)\s+(?:shut\s*down|deprecated|removed)|
-             is\s+not\s+supported\s+for\s+generateContent)
-      /ix
-
-      def model_unavailable?(error)
-        text = provider_error_text(error)
-        MODEL_UNAVAILABLE_CODE.match?(text) || MODEL_UNAVAILABLE_MESSAGE.match?(text)
-      end
-
-      def provider_error_text(error)
-        chunks = []
-        chunks << error.code.to_s if error.respond_to?(:code) && error.code
-        chunks << error.provider_message.to_s if error.respond_to?(:provider_message) && error.provider_message
-        chunks << error.message.to_s
-        if error.respond_to?(:body) && error.body.is_a?(Hash)
-          body = error.body
-          chunks << body.dig("error", "message").to_s
-          chunks << body.dig(:error, :message).to_s
-          chunks << body.dig("error", "code").to_s
-          chunks << body.dig(:error, :code).to_s
-        end
-        chunks.join("\n")
       end
 
       MIXED_BUILTIN_AND_CUSTOM_TOOLS = /

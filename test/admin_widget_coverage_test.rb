@@ -750,7 +750,8 @@ class AdminWidgetCoverageTest < RecordingStudioAI::Test::PersistenceCase
       )
     end
     create_run(
-      root_id: root, status: "completed", tokens: 2, resolved_provider: "gemini", resolved_model: "gemini-3.5-flash-lite"
+      root_id: root, status: "completed", tokens: 2, resolved_provider: "gemini",
+      resolved_model: "gemini-3.5-flash-lite"
     )
     context = admin_context(root: Actor.new(id: root), filters: { provider: "openai" })
     open_rows = Widgets.model_rows(context)
