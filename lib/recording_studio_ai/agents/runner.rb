@@ -82,7 +82,11 @@ module RecordingStudioAI
 
       def delete_session(raw)
         request = Request.session!(**raw)
-        authorize!(request)
+        # ExpireSessionsJob closes sessions as a scheduled system actor. That actor
+        # is a Struct, and AccessibleAuthorization resolves actors with
+        # actor.class.base_class. Skip that check here only. guard_session! still
+        # requires this root alone.
+        authorize!(request) unless scheduled_system?(request)
         session = request.fetch(:session)
         guard_session!(session, request)
         call_provider(nil) do
@@ -170,6 +174,13 @@ module RecordingStudioAI
         Authorization.authorize!(
           :execute, attribution: request.fetch(:attribution), context: { operation: "hosted_agent" }
         )
+      end
+
+      # Attribution normalizes both fields to strings. A system call from any
+      # other execution source still goes through authorize!.
+      def scheduled_system?(request)
+        attribution = request.fetch(:attribution)
+        attribution.initiator_kind == "system" && attribution.execution_source == "scheduled"
       end
 
       # The handle is not proof of ownership. Allow the call only when every
