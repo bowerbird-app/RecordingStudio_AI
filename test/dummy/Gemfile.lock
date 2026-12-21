@@ -97,7 +97,7 @@ GIT
 PATH
   remote: ../..
   specs:
-    recording_studio_ai (0.27.0)
+    recording_studio_ai (0.27.1)
       csv (>= 3.2)
       flat_pack (>= 0.1.315)
       json_schemer (~> 2.4)
@@ -615,7 +615,7 @@ CHECKSUMS
   recording_studio (7.8.0)
   recording_studio_accessible (0.58.0)
   recording_studio_admin (2.19.1)
-  recording_studio_ai (0.27.0)
+  recording_studio_ai (0.27.1)
   recording_studio_cache (0.8.0)
   recording_studio_logs (0.9.0)
   recording_studio_metrics (0.10.0)

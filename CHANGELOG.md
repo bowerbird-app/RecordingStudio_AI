@@ -5,8 +5,13 @@ Versioning and Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.27.1] - 2026-12-21
+
 ### Fixed
 - Scheduled system `Agents.delete_session` no longer asks Accessible authorization to resolve a Struct initiator. `ExpireSessionsJob` deletes expired provider sessions as that actor, and `ActorType.for` calls `base_class` on its class. The provider session must still belong to the caller's root and to no other root. Every other hosted agent call still authorizes.
+
+### Security
+- Bundler Audit is green again. `action_text-trix` is 2.1.21 and `crass` is 1.0.10 in both lockfiles (#123).
 
 ## [0.27.0] - 2026-12-16
 
@@ -1362,7 +1367,8 @@ See [UPGRADING.md](UPGRADING.md) for the Recording Studio 4.2 host pin.
 - Rails and Recording Studio runtime dependencies; provider SDKs are deferred.
 - Dummy host validation for Recording Studio v3 integration.
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_AI/compare/v0.27.0...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_AI/compare/v0.27.1...HEAD
+[0.27.1]: https://github.com/bowerbird-app/RecordingStudio_AI/compare/v0.27.0...v0.27.1
 [0.27.0]: https://github.com/bowerbird-app/RecordingStudio_AI/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/bowerbird-app/RecordingStudio_AI/compare/v0.25.3...v0.26.0
 [0.25.3]: https://github.com/bowerbird-app/RecordingStudio_AI/compare/v0.25.2...v0.25.3
