@@ -5,6 +5,9 @@ Versioning and Keep a Changelog.
 
 ## [Unreleased]
 
+### Fixed
+- Scheduled system `Agents.delete_session` no longer asks Accessible authorization to resolve a Struct initiator. `ExpireSessionsJob` deletes expired provider sessions as that actor, and `ActorType.for` calls `base_class` on its class. The provider session must still belong to the caller's root and to no other root. Every other hosted agent call still authorizes.
+
 ## [0.27.0] - 2026-12-16
 
 ### Removed

@@ -476,6 +476,93 @@ class HostedAgentContractTest < RecordingStudioAI::Test::PersistenceCase
     assert_empty @fake.creates
   end
 
+  def test_scheduled_system_delete_session_succeeds_for_a_struct_initiator
+    session = create_session
+    calls = []
+    with_struct_crashing_accessible(calls) do
+      assert_equal(
+        RecordingStudioAI::AccessibleAuthorization.method(:call),
+        @configuration.authorization_handler
+      )
+      deleted = RecordingStudioAI::Agents.delete_session(**scheduled_system_args(session))
+
+      assert_equal "deleted", deleted.status
+      assert_equal ["sess_1"], @fake.deletes
+    end
+    assert_empty calls
+  end
+
+  def test_scheduled_system_delete_session_denies_another_roots_session
+    session = create_session
+    other = Actor.new(create_recording_id)
+    calls = []
+
+    error = nil
+    with_struct_crashing_accessible(calls) do
+      error = assert_raises(RecordingStudioAI::Errors::ContractValidationError) do
+        RecordingStudioAI::Agents.delete_session(**scheduled_system_args(session, root: other))
+      end
+    end
+
+    assert_equal "authorization", error.code
+    assert_empty @fake.deletes
+    assert_empty calls
+  end
+
+  def test_system_delete_session_without_scheduled_source_authorizes
+    session = create_session
+    calls = []
+    deny_authorization!(calls)
+
+    error = assert_raises(RecordingStudioAI::Errors::ContractValidationError) do
+      RecordingStudioAI::Agents.delete_session(
+        **session_args(session), initiator: system_initiator, initiator_kind: :system
+      )
+    end
+
+    assert_equal "authorization", error.code
+    assert_equal [["recording_studio_ai.execute", "system", nil]], calls
+    assert_empty @fake.deletes
+  end
+
+  def test_user_delete_session_authorizes
+    session = create_session
+    calls = []
+    @configuration.authorization_handler = lambda { |action:, attribution:, context:|
+      calls << [action, attribution.initiator_kind, attribution.execution_source, context["operation"]]
+      true
+    }
+
+    deleted = RecordingStudioAI::Agents.delete_session(**session_args(session))
+
+    assert_equal "deleted", deleted.status
+    assert_equal [["recording_studio_ai.execute", "user", nil, "hosted_agent"]], calls
+    assert_equal ["sess_1"], @fake.deletes
+  end
+
+  def test_other_session_methods_authorize_scheduled_system_calls
+    session = create_session
+    calls = []
+    deny_authorization!(calls)
+    args = scheduled_system_args(session)
+    baseline = provider_activity
+
+    [
+      -> { RecordingStudioAI::Agents.create_session(**scheduled_system_create_args) },
+      -> { RecordingStudioAI::Agents.send_input(**args, input: "follow-up", idempotency_key: "system-input") },
+      -> { RecordingStudioAI::Agents.stream(**args) { |_event| } },
+      -> { RecordingStudioAI::Agents.cancel(**args) },
+      -> { RecordingStudioAI::Agents.recover(**args) },
+      -> { RecordingStudioAI::Agents.submit_tool_results(**args, results: [tool_result]) { |_event| } }
+    ].each do |call|
+      error = assert_raises(RecordingStudioAI::Errors::ContractValidationError, &call)
+      assert_equal "authorization", error.code
+    end
+
+    assert_equal [["recording_studio_ai.execute", "system", "scheduled"]] * 6, calls
+    assert_equal baseline, provider_activity
+  end
+
   def test_tool_and_result_contracts_reject_bad_input
     session = create_session
     [
@@ -1685,6 +1772,62 @@ class HostedAgentContractTest < RecordingStudioAI::Test::PersistenceCase
 
   def session_args(session)
     { session: session, root_recording: @root, initiator: @initiator }
+  end
+
+  def system_initiator
+    Struct.new(:id).new("recording_studio_agents")
+  end
+
+  def scheduled_system_args(session, root: @root)
+    {
+      session: session, root_recording: root, initiator: system_initiator,
+      initiator_kind: :system, execution_source: :scheduled
+    }
+  end
+
+  def scheduled_system_create_args
+    {
+      instructions: "Be brief.", input: "hello", idempotency_key: "system-create", profile: :low,
+      root_recording: @root, initiator: system_initiator, initiator_kind: :system, execution_source: :scheduled
+    }
+  end
+
+  def deny_authorization!(calls)
+    @configuration.authorization_handler = lambda { |action:, attribution:, **|
+      calls << [action, attribution.initiator_kind, attribution.execution_source]
+      false
+    }
+  end
+
+  def with_struct_crashing_accessible(calls)
+    defined_here = !Object.const_defined?(:RecordingStudioAccessible)
+    original = nil
+    if defined_here
+      Object.const_set(:RecordingStudioAccessible, Module.new)
+    elsif RecordingStudioAccessible.respond_to?(:authorized?)
+      original = RecordingStudioAccessible.method(:authorized?)
+    end
+    RecordingStudioAccessible.define_singleton_method(:authorized?) do |actor:, recording:, role:|
+      calls << [actor, recording, role]
+      actor.class.base_class
+      true
+    end
+    previous = @configuration.authorization_handler
+    @configuration.authorization_handler = RecordingStudioAI::AccessibleAuthorization.method(:call)
+    yield
+  ensure
+    @configuration.authorization_handler = previous if previous
+    restore_accessible_stub(defined_here, original)
+  end
+
+  def restore_accessible_stub(defined_here, original)
+    return if defined_here.nil?
+
+    if defined_here
+      Object.send(:remove_const, :RecordingStudioAccessible) if Object.const_defined?(:RecordingStudioAccessible)
+    elsif original
+      RecordingStudioAccessible.define_singleton_method(:authorized?, original)
+    end
   end
 
   def assert_entry_points_denied(session, root)
