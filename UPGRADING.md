@@ -1,5 +1,16 @@
 # Upgrading RecordingStudioAI
 
+## Upgrading to 0.28.0
+
+Development pins move to Recording Studio `v7.17.0` (`~> 7.17`), Flatpack `v0.5.42` (`~> 0.5`), Logs `v0.10.0` (`~> 0.10`), and Metrics `v0.12.0` (`~> 0.12`). The dummy app moves to Accessible `v0.71.0`, Admin `v2.34.1`, Orderable `v0.13.0`, Trashable `v1.4.0`, Root Switchable `v0.23.0`, and Cache `v0.11.0`. `view_component` stays `4.19.0`. Gemspec ranges are unchanged.
+
+This release adds no RecordingStudioAI migration. Hosts that move Recording Studio past `v7.8.0` must run any core migrations introduced after that tag.
+
+### Upgrade steps
+
+1. Install RecordingStudioAI `0.28.0`. No RecordingStudioAI migration.
+2. Hosts MUST run Recording Studio migrations introduced after `v7.8.0` if they have not.
+
 ## Upgrading to 0.27.0
 
 `gpt-5`, `gpt-5-mini`, `gpt-5-pro`, `gemini-2.5-flash`, and `gemini-2.5-pro` are no longer registered. OpenAI shut the GPT-5 models down on 11 Dec 2026. Google shut the Gemini 2.5 models down on 1 Dec 2026. There is no compatibility alias.
