@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioAITest < Minitest::Test
   def test_version_matches_initial_addon_release
-    assert_equal "0.27.1", RecordingStudioAI::VERSION
+    assert_equal "0.28.0", RecordingStudioAI::VERSION
   end
 
   def test_admin_catalog_uses_public_rsa_registration
@@ -66,10 +66,10 @@ class RecordingStudioAITest < Minitest::Test
     refute_includes dependencies.keys, "recording_studio_admin"
 
     shared_pins = [
-      'gem "recording_studio", "~> 7.8", github: "bowerbird-app/RecordingStudio", tag: "v7.8.0"',
-      'gem "flat_pack", "~> 0.2", github: "bowerbird-app/flatpack", tag: "v0.2.0"',
-      'gem "recording_studio_logs", "~> 0.9", github: "bowerbird-app/RecordingStudio_logs", tag: "v0.9.0"',
-      'gem "recording_studio_metrics", "~> 0.10", github: "bowerbird-app/RecordingStudio_metrics", tag: "v0.10.0"',
+      'gem "recording_studio", "~> 7.17", github: "bowerbird-app/RecordingStudio", tag: "v7.17.0"',
+      'gem "flat_pack", "~> 0.5", github: "bowerbird-app/flatpack", tag: "v0.5.42"',
+      'gem "recording_studio_logs", "~> 0.10", github: "bowerbird-app/RecordingStudio_logs", tag: "v0.10.0"',
+      'gem "recording_studio_metrics", "~> 0.12", github: "bowerbird-app/RecordingStudio_metrics", tag: "v0.12.0"',
       'gem "view_component", "4.19.0"'
     ]
     %w[Gemfile test/dummy/Gemfile].each do |path|
@@ -86,16 +86,18 @@ class RecordingStudioAITest < Minitest::Test
 
     dummy_gemfile = File.read(File.expand_path("../test/dummy/Gemfile", __dir__))
     dummy_pins = [
-      'gem "recording_studio_accessible", "~> 0.58", ' \
-      'github: "bowerbird-app/RecordingStudio_accessible", tag: "v0.58.0"',
-      'gem "recording_studio_admin", "~> 2.19", ' \
-      'github: "bowerbird-app/RecordingStudio_admin", tag: "v2.19.1"',
-      'gem "recording_studio_trashable", "~> 1.3", ' \
-      'github: "bowerbird-app/RecordingStudio_trashable", tag: "v1.3.0", require: false',
-      'gem "recording_studio_root_switchable", "~> 0.17", ' \
-      'github: "bowerbird-app/RecordingStudio_root_switchable", tag: "v0.17.0"',
-      'gem "recording_studio_cache", "~> 0.8", ' \
-      'github: "bowerbird-app/RecordingStudio_cache", tag: "v0.8.0"'
+      'gem "recording_studio_accessible", "~> 0.71", ' \
+      'github: "bowerbird-app/RecordingStudio_accessible", tag: "v0.71.0"',
+      'gem "recording_studio_admin", "~> 2.34", ' \
+      'github: "bowerbird-app/RecordingStudio_admin", tag: "v2.34.1"',
+      'gem "recording_studio_orderable", "~> 0.13", ' \
+      'github: "bowerbird-app/RecordingStudio_orderable", tag: "v0.13.0"',
+      'gem "recording_studio_trashable", "~> 1.4", ' \
+      'github: "bowerbird-app/RecordingStudio_trashable", tag: "v1.4.0", require: false',
+      'gem "recording_studio_root_switchable", "~> 0.23", ' \
+      'github: "bowerbird-app/RecordingStudio_root_switchable", tag: "v0.23.0"',
+      'gem "recording_studio_cache", "~> 0.11", ' \
+      'github: "bowerbird-app/RecordingStudio_cache", tag: "v0.11.0"'
     ]
     dummy_pins.each do |line|
       assert_includes dummy_gemfile, line

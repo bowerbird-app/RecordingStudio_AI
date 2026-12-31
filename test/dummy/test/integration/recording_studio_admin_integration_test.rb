@@ -33,7 +33,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
   test "recording studio admin surface includes recording studio ai section" do
     authenticate_for_admin!
 
-    get "/admin"
+    get "/admin/sections/recording_studio_ai"
 
     assert_response :success
     assert_includes response.body, "Recording Studio AI"
@@ -329,7 +329,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
   test "errors failed calls widget links to failed ai calls" do
     authenticate_for_admin!
 
-    get "/admin"
+    get "/admin/sections/recording_studio_ai"
 
     assert_response :success
     assert_includes response.body, "href=\"/admin/screens/ai_calls?run_status=failed\""
@@ -338,7 +338,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
   test "tool calls widget links to tool calls screen" do
     authenticate_for_admin!
 
-    get "/admin"
+    get "/admin/sections/recording_studio_ai"
 
     assert_response :success
     assert_includes response.body, "href=\"/admin/screens/tool_calls\""
@@ -347,7 +347,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
   test "registered custom tools widget and section link to the tools screen" do
     authenticate_for_admin!
 
-    get "/admin"
+    get "/admin/sections/recording_studio_ai"
 
     assert_response :success
     assert_includes response.body, "Custom tools"
@@ -370,7 +370,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
       idempotent: true
     )
 
-    get "/admin"
+    get "/admin/sections/recording_studio_ai"
 
     assert_response :success
     refute_includes response.body, "/recording_studio_ai/admin/custom_tools"
@@ -381,7 +381,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
   test "ai metric widgets on the dashboard link to grouped screens" do
     authenticate_for_admin!
 
-    get "/admin"
+    get "/admin/sections/recording_studio_ai"
 
     assert_response :success
     assert_includes response.body, "AI run health"
@@ -431,7 +431,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
     )
     dates = series.flat_map { |row| Array(row[:data] || row["data"]).map { |point| (point[:x] || point["x"]).to_s } }
 
-    get "/admin"
+    get "/admin/sections/recording_studio_ai"
     assert_response :success
     assert_equal :last_30_days, RecordingStudioAI::Admin::MetricChart::DEFAULT_WINDOW
     assert window[:start_at]
@@ -579,7 +579,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
     fresh = create_run!(status: "completed", operation: "generation", resolved_model: "deep-ok", total_tokens: 9)
     fresh.update_columns(profile_key: "deep-ok-profile")
 
-    ["/admin", "/admin/sections/recording_studio_ai"].each do |path|
+    ["/admin/sections/recording_studio_ai"].each do |path|
       get path
       assert_response :success
       failed_href = response.body[%r{href="(/admin/screens/ai_runs_health\?[^"]*run_status=failed[^"]*)"}]
@@ -690,7 +690,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
       dashboard
     )
 
-    get "/admin"
+    get "/admin/sections/recording_studio_ai"
     assert_response :success
     assert_equal stuck.to_s, widget_metric_text(response.body, "Stuck runs")
     assert_includes widget_html(response.body, "Stuck runs"), "data-flat-pack--chart-series-value"
@@ -885,7 +885,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
       initiator_kind: "user"
     )
 
-    get "/admin"
+    get "/admin/sections/recording_studio_ai"
     assert_response :success
     assert_equal AdminScreens::RecordingStudioAIWidgets.number(before + 1),
                  widget_metric_text(response.body, "AI calls")
@@ -967,7 +967,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
       prompt_name_snapshot: "Text Summary"
     )
 
-    get "/admin"
+    get "/admin/sections/recording_studio_ai"
 
     assert_response :success
     assert_includes response.body, "Registered prompts"
@@ -986,7 +986,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
       resolved_model: "gpt-6.1-terra"
     )
 
-    get "/admin"
+    get "/admin/sections/recording_studio_ai"
 
     assert_response :success
     assert_includes response.body, "Registered providers"
@@ -1874,7 +1874,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
   test "retry rate by model widget links to attempts" do
     authenticate_for_admin!
 
-    get "/admin"
+    get "/admin/sections/recording_studio_ai"
 
     assert_response :success
     assert_includes response.body, "Retry rate by model"
@@ -1911,7 +1911,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
     previous = RecordingStudioAI::Run.where(created_at: 60.days.ago..30.days.ago).sum(:retry_count)
     change = AdminScreens::RecordingStudioAIWidgets.percentage_change_label(current: current, previous: previous)
 
-    get "/admin"
+    get "/admin/sections/recording_studio_ai"
 
     assert_response :success
     card = widget_html(response.body, "Retry rate by model")
@@ -2003,7 +2003,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
   test "estimated spend widget links to estimated spend screen" do
     authenticate_for_admin!
 
-    get "/admin"
+    get "/admin/sections/recording_studio_ai"
 
     assert_response :success
     assert_includes response.body, "href=\"/admin/screens/estimated_spend\""
@@ -2085,7 +2085,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
   test "calls by provider model widget links to its screen" do
     authenticate_for_admin!
 
-    get "/admin"
+    get "/admin/sections/recording_studio_ai"
 
     assert_response :success
     assert_includes response.body, "href=\"/admin/screens/calls_by_provider_model\""
@@ -2233,7 +2233,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
   test "ai calls p90 latency widget links to latency by model" do
     authenticate_for_admin!
 
-    get "/admin"
+    get "/admin/sections/recording_studio_ai"
 
     assert_response :success
     assert_includes response.body, "AI Response P90 latency"
@@ -2289,7 +2289,7 @@ class RecordingStudioAdminIntegrationTest < ActionDispatch::IntegrationTest
   test "prompt p90 latency widget links to latency by prompt" do
     authenticate_for_admin!
 
-    get "/admin"
+    get "/admin/sections/recording_studio_ai"
 
     assert_response :success
     assert_includes response.body, "AI Prompt P90 latency"

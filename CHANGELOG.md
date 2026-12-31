@@ -5,6 +5,20 @@ Versioning and Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-31
+
+### Changed
+- Development pins move to Recording Studio `v7.17.0` (`~> 7.17`), Flatpack `v0.5.42` (`~> 0.5`), Logs `v0.10.0` (`~> 0.10`), and Metrics `v0.12.0` (`~> 0.12`). `view_component` stays `4.19.0`. Gemspec runtime ranges stay `recording_studio >= 7.0, < 8.0`, `recording_studio_logs >= 0.8.0, < 1.0`, `recording_studio_metrics >= 0.9.0, < 1.0`, and `flat_pack >= 0.1.315`. Runtime dependency constraints are unchanged.
+- Dummy pins move to Accessible `v0.71.0` (`~> 0.71`), Admin `v2.34.1` (`~> 2.34`), Orderable `v0.13.0` (`~> 0.13`), Trashable `v1.4.0` (`~> 1.4`), Root Switchable `v0.23.0` (`~> 0.23`), and Cache `v0.11.0` (`~> 0.11`). Logs and Metrics match the development pins.
+- Dummy Accessible initializer drops `warn_on_core_conflict`, which Accessible `0.71.0` removed. Dummy admin widget checks read `/admin/sections/recording_studio_ai` because Admin `2.33` moved `GET /admin` to the saved-widget home.
+
+### Security
+- Security: lockfile-only dependency updates (nokogiri 1.20.0, puma 8.2.1, rdoc 8.2.0, simplecov 1.3.3 in the gem lockfile; bootsnap 1.27.1, kamal 2.13.0, nokogiri 1.20.0, puma 8.2.1, rdoc 8.2.0 in the dummy lockfile).
+
+### Upgrade notes
+- Bump to `0.28.0`. No RecordingStudioAI migration. See [UPGRADING.md](UPGRADING.md#upgrading-to-0280).
+- Hosts MUST run any Recording Studio migrations introduced after `v7.8.0` if they have not.
+
 ## [0.27.1] - 2026-12-21
 
 ### Fixed
@@ -1367,7 +1381,8 @@ See [UPGRADING.md](UPGRADING.md) for the Recording Studio 4.2 host pin.
 - Rails and Recording Studio runtime dependencies; provider SDKs are deferred.
 - Dummy host validation for Recording Studio v3 integration.
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_AI/compare/v0.27.1...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_AI/compare/v0.28.0...HEAD
+[0.28.0]: https://github.com/bowerbird-app/RecordingStudio_AI/compare/v0.27.1...v0.28.0
 [0.27.1]: https://github.com/bowerbird-app/RecordingStudio_AI/compare/v0.27.0...v0.27.1
 [0.27.0]: https://github.com/bowerbird-app/RecordingStudio_AI/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/bowerbird-app/RecordingStudio_AI/compare/v0.25.3...v0.26.0
